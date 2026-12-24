@@ -210,6 +210,21 @@ export function SettingsPage() {
               {settings.show_arabic_channels === "true" ? "ON" : "OFF"}
             </GlassButton>
           </Row>
+          <Row label="Live Seasonal Events (Snow / Themes)">
+            <GlassButton
+              size="md"
+              material={settings.live_events_enabled !== "false" ? "tinted" : "clear"}
+              className={settings.live_events_enabled !== "false" ? "bg-sky-500 text-white" : ""}
+              onClick={() =>
+                saveField(
+                  "live_events_enabled",
+                  settings.live_events_enabled === "false" ? "true" : "false"
+                )
+              }
+            >
+              {settings.live_events_enabled === "false" ? "OFF" : "ON"}
+            </GlassButton>
+          </Row>
           <Row label="Discord Rich Presence">
             <div className="flex flex-wrap items-center gap-2">
               <GlassInput

@@ -15,6 +15,7 @@ import type {
   StremioStream,
   StremioSubtitle,
   SyncStatus,
+  LiveEventConfig,
   TmdbDetail,
   TmdbEpisode,
   TmdbGenre,
@@ -140,4 +141,8 @@ export const api = {
   triggerSync: () => invoke<SyncStatus>("trigger_sync"),
   checkUpdates: (repoSlug?: string) =>
     invoke<UpdateCheckResult>("check_updates", { repoSlug: repoSlug ?? null }),
+  downloadAndInstallUpdate: (assetUrl: string, assetName: string) =>
+    invoke<string>("download_and_install_update", { assetUrl, assetName }),
+  fetchLiveEvent: (repoSlug?: string) =>
+    invoke<LiveEventConfig | null>("fetch_live_event", { repoSlug: repoSlug ?? null }),
 };

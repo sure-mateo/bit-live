@@ -255,8 +255,30 @@ export interface UpdateCheckResult {
   channel: string;
   update_available: boolean;
   release_url: string | null;
+  asset_name: string | null;
+  asset_url: string | null;
+  asset_size: number | null;
   notes: string | null;
   message: string;
+}
+
+export interface UpdateProgressEvent {
+  downloaded: number;
+  total: number;
+  percent: number;
+  stage: string;
+}
+
+export interface LiveEventConfig {
+  id: string;
+  active: boolean;
+  theme: "none" | "snow" | "rain" | "confetti" | "ramadan" | string;
+  title: string | null;
+  message: string | null;
+  accent_color: string | null;
+  intensity: string | null;
+  banner_url: string | null;
+  expires_at: string | null;
 }
 
 export interface PlayerSource {

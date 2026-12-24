@@ -11,7 +11,7 @@ use crate::services::sync::{self, SyncStatus};
 use crate::services::tmdb::{
     self, TmdbDetail, TmdbEpisode, TmdbGenre, TmdbListResponse,
 };
-use crate::services::updater::{self, UpdateCheckResult};
+use crate::services::updater::{self, LiveEventConfig, UpdateCheckResult};
 use chrono::Utc;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -416,4 +416,22 @@ pub async fn check_updates(
     repo_slug: Option<String>,
 ) -> AppResult<UpdateCheckResult> {
     updater::check_updates(&state.db, repo_slug.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn download_and_install_update(
+    app: tauri::AppHandle,
+    state: State<'_, AppState>,
+    asset_url: String,
+    asset_name: String,
+) -> AppResult<String> {
+    updater::download_and_install_update(&app, &state.db, &asset_url, &asset_name).await
+}
+
+#[tauri::command]
+pub async fn fetch_live_event(
+    state: State<'_, AppState>,
+    repo_slug: Option<String>,
+) -> AppResult<Option<LiveEventConfig>> {
+    updater::fetch_live_event(&state.db, repo_slug.as_deref()).await
 }

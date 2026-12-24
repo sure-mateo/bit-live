@@ -101,6 +101,8 @@ pub fn run() {
             commands::get_sync_status,
             commands::trigger_sync,
             commands::check_updates,
+            commands::download_and_install_update,
+            commands::fetch_live_event,
         ])
         .run(tauri::generate_context!())
         .expect("error while running BIT LIVE");
