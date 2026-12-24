@@ -23,6 +23,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
   const [selectedPlaylist, setSelectedPlaylist] = useState<Playlist | null>(null);
   const [playlistItems, setPlaylistItems] = useState<PlaylistItem[]>([]);
   const [newPlaylistName, setNewPlaylistName] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "series" | "channel">("all");
 
   const loadAll = async () => {
     const [favs, wl, hist, pls] = await Promise.all([
@@ -71,6 +72,40 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
     toast("تم مسح سجل المشاهدة");
   };
 
+  const handleMovePlaylistItem = async (index: number, delta: -1 | 1) => {
+    if (!selectedPlaylist) return;
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= playlistItems.length) return;
+    const copy = [...playlistItems];
+    const [moved] = copy.splice(index, 1);
+    copy.splice(nextIdx, 0, moved);
+    setPlaylistItems(copy);
+    await api.reorderPlaylistItems(
+      selectedPlaylist.id,
+      copy.map((i) => i.id)
+    );
+  };
+
+  const handleExportPlaylist = () => {
+    if (!selectedPlaylist) return;
+    const payload = { playlist: selectedPlaylist, items: playlistItems };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `playlist-${selectedPlaylist.name.replace(/\s+/g, "-")}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success("تم تصدير القائمة");
+  };
+
+  const filteredFavorites =
+    typeFilter === "all" ? favorites : favorites.filter((i) => i.item_type === typeFilter);
+  const filteredWatchlist =
+    typeFilter === "all" ? watchlist : watchlist.filter((i) => i.item_type === typeFilter);
+  const filteredHistory =
+    typeFilter === "all" ? history : history.filter((i) => i.item_type === typeFilter);
+
   return (
     <div className="flex flex-col gap-5 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -88,14 +123,33 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
         />
       </div>
 
+      {tab !== "playlists" && (
+        <div className="flex flex-wrap gap-1.5">
+          {(["all", "movie", "series", "channel"] as const).map((tp) => (
+            <button
+              key={tp}
+              type="button"
+              onClick={() => setTypeFilter(tp)}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                typeFilter === tp
+                  ? "bg-sky-500 text-white"
+                  : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
+              }`}
+            >
+              {tp === "all" ? t("all") : tp}
+            </button>
+          ))}
+        </div>
+      )}
+
       {tab === "favorites" && (
-        favorites.length === 0 ? (
+        filteredFavorites.length === 0 ? (
           <div className="bit-panel rounded-2xl p-8 text-center text-sm text-white/60">
             {t("noData")}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {favorites.map((item) => (
+            {filteredFavorites.map((item) => (
               <MediaCard
                 key={item.id}
                 title={item.title}
@@ -114,13 +168,13 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
       )}
 
       {tab === "watchlist" && (
-        watchlist.length === 0 ? (
+        filteredWatchlist.length === 0 ? (
           <div className="bit-panel rounded-2xl p-8 text-center text-sm text-white/60">
             {t("noData")}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-            {watchlist.map((item) => (
+            {filteredWatchlist.map((item) => (
               <MediaCard
                 key={item.id}
                 title={item.title}
@@ -147,13 +201,13 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
               </GlassButton>
             </div>
           )}
-          {history.length === 0 ? (
+          {filteredHistory.length === 0 ? (
             <div className="bit-panel rounded-2xl p-8 text-center text-sm text-white/60">
               {t("noData")}
             </div>
           ) : (
             <div className="grid gap-2">
-              {history.map((h) => (
+              {filteredHistory.map((h) => (
                 <div
                   key={h.id}
                   className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3"
@@ -232,23 +286,44 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
           </div>
           {selectedPlaylist && (
             <div className="bit-panel rounded-2xl p-4">
-              <h3 className="mb-3 text-sm font-semibold text-white">{selectedPlaylist.name}</h3>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-white">{selectedPlaylist.name}</h3>
+                <GlassButton size="sm" onClick={handleExportPlaylist}>
+                  Export JSON
+                </GlassButton>
+              </div>
               {playlistItems.length === 0 ? (
                 <p className="text-xs text-white/55">{t("noData")}</p>
               ) : (
                 <div className="grid gap-2">
-                  {playlistItems.map((pi) => (
-                    <div key={pi.id} className="flex items-center justify-between rounded-xl bg-white/5 p-2.5 text-sm">
-                      <span>{pi.title}</span>
-                      <GlassButton
-                        size="sm"
-                        onClick={async () => {
-                          await api.removePlaylistItem(pi.id);
-                          openPlaylist(selectedPlaylist);
-                        }}
-                      >
-                        {t("delete")}
-                      </GlassButton>
+                  {playlistItems.map((pi, idx) => (
+                    <div key={pi.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-2.5 text-sm">
+                      <span className="truncate">{pi.title}</span>
+                      <div className="flex shrink-0 gap-1.5">
+                        <GlassButton
+                          size="sm"
+                          disabled={idx === 0}
+                          onClick={() => handleMovePlaylistItem(idx, -1)}
+                        >
+                          ↑
+                        </GlassButton>
+                        <GlassButton
+                          size="sm"
+                          disabled={idx === playlistItems.length - 1}
+                          onClick={() => handleMovePlaylistItem(idx, 1)}
+                        >
+                          ↓
+                        </GlassButton>
+                        <GlassButton
+                          size="sm"
+                          onClick={async () => {
+                            await api.removePlaylistItem(pi.id);
+                            openPlaylist(selectedPlaylist);
+                          }}
+                        >
+                          {t("delete")}
+                        </GlassButton>
+                      </div>
                     </div>
                   ))}
                 </div>

@@ -142,6 +142,20 @@ pub fn remove_playlist_item(state: State<'_, AppState>, item_id: String) -> AppR
     state.db.remove_playlist_item(&item_id)
 }
 
+#[tauri::command]
+pub fn reorder_playlist_items(
+    state: State<'_, AppState>,
+    playlist_id: String,
+    ordered_ids: Vec<String>,
+) -> AppResult<()> {
+    state.db.reorder_playlist_items(&playlist_id, &ordered_ids)
+}
+
+#[tauri::command]
+pub fn reset_all_data(state: State<'_, AppState>) -> AppResult<()> {
+    state.db.reset_all_data()
+}
+
 // ---- Search history ----
 #[tauri::command]
 pub fn add_search_query(state: State<'_, AppState>, query: String) -> AppResult<()> {
@@ -298,6 +312,11 @@ pub async fn install_addon(state: State<'_, AppState>, url: String) -> AppResult
 #[tauri::command]
 pub fn set_addon_enabled(state: State<'_, AppState>, id: String, enabled: bool) -> AppResult<()> {
     state.db.set_addon_enabled(&id, enabled)
+}
+
+#[tauri::command]
+pub fn set_addon_priority(state: State<'_, AppState>, id: String, priority: i64) -> AppResult<()> {
+    state.db.set_addon_priority(&id, priority)
 }
 
 #[tauri::command]

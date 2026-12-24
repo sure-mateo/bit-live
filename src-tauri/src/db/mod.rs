@@ -787,6 +787,24 @@ impl Database {
         Ok(())
     }
 
+    pub fn reorder_playlist_items(&self, playlist_id: &str, ordered_ids: &[String]) -> AppResult<()> {
+        let mut conn = self.conn.lock().unwrap();
+        let tx = conn.transaction()?;
+        for (idx, item_id) in ordered_ids.iter().enumerate() {
+            tx.execute(
+                "UPDATE playlist_items SET sort_order = ?1 WHERE id = ?2 AND playlist_id = ?3",
+                params![idx as i64, item_id, playlist_id],
+            )?;
+        }
+        let now = Utc::now().to_rfc3339();
+        tx.execute(
+            "UPDATE playlists SET updated_at = ?1 WHERE id = ?2",
+            params![now, playlist_id],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
     // ---- M3U Sources & Channels ----
     pub fn list_m3u_sources(&self) -> AppResult<Vec<M3uSource>> {
         let conn = self.conn.lock().unwrap();
@@ -1058,6 +1076,35 @@ impl Database {
         Ok(())
     }
 
+    pub fn set_addon_priority(&self, id: &str, priority: i64) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute(
+            "UPDATE addons SET priority = ?1 WHERE id = ?2",
+            params![priority, id],
+        )?;
+        Ok(())
+    }
+
+    pub fn reset_all_data(&self) -> AppResult<()> {
+        let conn = self.conn.lock().unwrap();
+        conn.execute_batch(
+            "DELETE FROM favorites;
+             DELETE FROM watchlist;
+             DELETE FROM history;
+             DELETE FROM watch_progress;
+             DELETE FROM playlist_items;
+             DELETE FROM playlists;
+             DELETE FROM channels;
+             DELETE FROM m3u_sources;
+             DELETE FROM epg_programs;
+             DELETE FROM addons;
+             DELETE FROM search_history;
+             DELETE FROM api_cache;
+             DELETE FROM sync_queue;",
+        )?;
+        Ok(())
+    }
+
     pub fn delete_addon(&self, id: &str) -> AppResult<()> {
         let conn = self.conn.lock().unwrap();
         conn.execute("DELETE FROM addons WHERE id = ?1", params![id])?;
@@ -1200,5 +1247,34 @@ mod tests {
         .unwrap();
         assert_eq!(db.list_progress(10).unwrap().len(), 1);
         assert_eq!(db.list_history(None, 10).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn test_reorder_playlist_and_reset() {
+        let db = Database::open_in_memory().unwrap();
+        let pl = db.create_playlist("Queue", None).unwrap();
+        for ext in ["1", "2"] {
+            db.add_playlist_item(&PlaylistItem {
+                id: "".into(),
+                playlist_id: pl.id.clone(),
+                item_type: "movie".into(),
+                external_id: ext.into(),
+                title: format!("Movie {}", ext),
+                poster_url: None,
+                sort_order: 0,
+                added_at: "".into(),
+            })
+            .unwrap();
+        }
+        let items = db.list_playlist_items(&pl.id).unwrap();
+        assert_eq!(items.len(), 2);
+        let reversed = vec![items[1].id.clone(), items[0].id.clone()];
+        db.reorder_playlist_items(&pl.id, &reversed).unwrap();
+        let after = db.list_playlist_items(&pl.id).unwrap();
+        assert_eq!(after[0].external_id, "2");
+        assert_eq!(after[1].external_id, "1");
+
+        db.reset_all_data().unwrap();
+        assert_eq!(db.list_playlists().unwrap().len(), 0);
     }
 }

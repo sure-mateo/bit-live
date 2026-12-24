@@ -17,6 +17,8 @@ export function SettingsPage() {
   const [addons, setAddons] = useState<AddonRecord[]>([]);
   const [syncStatus, setSyncStatus] = useState<SyncStatus | null>(null);
   const [rdUser, setRdUser] = useState<DebridUser | null>(null);
+  const [rdTorrents, setRdTorrents] = useState<{ id: string; filename: string; status: string; progress: number }[]>([]);
+  const [rdMagnet, setRdMagnet] = useState("");
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [repoSlug, setRepoSlug] = useState(settings.github_repo ?? "");
 
@@ -52,9 +54,35 @@ export function SettingsPage() {
 
   const handleCheckDebrid = async () => {
     try {
-      const user = await api.debridUser();
+      const [user, torrents] = await Promise.all([api.debridUser(), api.debridTorrents()]);
       setRdUser(user);
+      setRdTorrents(torrents);
       toast.success(`متصل: ${user.username} (${user.account_type})`);
+    } catch (e) {
+      toast.error(String(e));
+    }
+  };
+
+  const handleAddMagnet = async () => {
+    if (!rdMagnet.trim()) return;
+    try {
+      const id = await api.debridAddMagnet(rdMagnet.trim());
+      setRdMagnet("");
+      toast.success(`أُضيف Magnet (${id})`);
+      setRdTorrents(await api.debridTorrents());
+    } catch (e) {
+      toast.error(String(e));
+    }
+  };
+
+  const handleResetAll = async () => {
+    if (!window.confirm("سيتم حذف جميع المفضلة، السجل، القوائم، القنوات، والإضافات المحلية. هل أنت متأكد؟")) {
+      return;
+    }
+    try {
+      await api.resetAllData();
+      setAddons([]);
+      toast.success("تمت إعادة تعيين البيانات المحلية");
     } catch (e) {
       toast.error(String(e));
     }
@@ -112,6 +140,19 @@ export function SettingsPage() {
             >
               <option value="ar">العربية (RTL)</option>
               <option value="en">English (LTR)</option>
+            </select>
+          </Row>
+          <Row label="Region / المنطقة">
+            <select
+              value={settings.region ?? "US"}
+              onChange={(e) => saveField("region", e.target.value)}
+              className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
+            >
+              {["US", "SA", "AE", "EG", "GB", "DE", "FR", "JP"].map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
             </select>
           </Row>
           <Row label={t("uiLite")}>
@@ -323,9 +364,34 @@ export function SettingsPage() {
               <GlassButton onClick={handleCheckDebrid}>Verify</GlassButton>
             </div>
             {rdUser && (
-              <p className="text-xs text-emerald-300">
-                Real-Debrid: {rdUser.username} ({rdUser.account_type}) — Expires {rdUser.expiration}
-              </p>
+              <div className="flex flex-col gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3">
+                <p className="text-xs text-emerald-300">
+                  Real-Debrid: {rdUser.username} ({rdUser.account_type}) — Expires {rdUser.expiration}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <GlassInput
+                    className="flex-1 min-w-[200px]"
+                    placeholder="magnet:?xt=urn:btih:..."
+                    value={rdMagnet}
+                    onValueChange={setRdMagnet}
+                  />
+                  <GlassButton size="sm" onClick={handleAddMagnet}>
+                    Add Magnet
+                  </GlassButton>
+                </div>
+                {rdTorrents.length > 0 && (
+                  <div className="grid gap-1.5">
+                    {rdTorrents.slice(0, 6).map((tr) => (
+                      <div key={tr.id} className="flex items-center justify-between gap-2 rounded-lg bg-black/30 px-2.5 py-1.5 text-xs">
+                        <span className="truncate text-white/85">{tr.filename}</span>
+                        <span className="shrink-0 text-sky-300">
+                          {tr.status} {Math.round(tr.progress)}%
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
@@ -407,7 +473,7 @@ export function SettingsPage() {
               </GlassButton>
             </div>
             {updateResult && <p className="text-xs text-white/70">{updateResult.message}</p>}
-            <div className="pt-2">
+            <div className="flex flex-wrap gap-2 pt-2">
               <GlassButton
                 onClick={async () => {
                   const n = await api.clearCache();
@@ -415,6 +481,13 @@ export function SettingsPage() {
                 }}
               >
                 {t("clearCache")}
+              </GlassButton>
+              <GlassButton
+                material="tinted"
+                className="bg-rose-600/80 text-white"
+                onClick={handleResetAll}
+              >
+                Reset Local Data
               </GlassButton>
             </div>
           </div>

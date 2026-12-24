@@ -53,6 +53,9 @@ export const api = {
   listPlaylistItems: (playlistId: string) =>
     invoke<PlaylistItem[]>("list_playlist_items", { playlistId }),
   removePlaylistItem: (itemId: string) => invoke<void>("remove_playlist_item", { itemId }),
+  reorderPlaylistItems: (playlistId: string, orderedIds: string[]) =>
+    invoke<void>("reorder_playlist_items", { playlistId, orderedIds }),
+  resetAllData: () => invoke<void>("reset_all_data"),
 
   // Search history
   addSearchQuery: (query: string) => invoke<void>("add_search_query", { query }),
@@ -111,6 +114,7 @@ export const api = {
   listAddons: () => invoke<AddonRecord[]>("list_addons"),
   installAddon: (url: string) => invoke<AddonRecord>("install_addon", { url }),
   setAddonEnabled: (id: string, enabled: boolean) => invoke<void>("set_addon_enabled", { id, enabled }),
+  setAddonPriority: (id: string, priority: number) => invoke<void>("set_addon_priority", { id, priority }),
   deleteAddon: (id: string) => invoke<void>("delete_addon", { id }),
   addonStreams: (contentType: string, id: string) =>
     invoke<StremioStream[]>("addon_streams", { contentType, id }),

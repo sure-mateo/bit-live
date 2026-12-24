@@ -23,6 +23,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
   const [sourceUrl, setSourceUrl] = useState("");
   const [epgUrl, setEpgUrl] = useState("");
   const [activeEpg, setActiveEpg] = useState<{ channel: Channel; programs: EpgProgram[] } | null>(null);
+  const [showHidden, setShowHidden] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const loadAll = async () => {
@@ -30,7 +31,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
       const [srcs, grps, chs] = await Promise.all([
         api.listM3uSources(),
         api.listChannelGroups(),
-        api.queryChannels({ groupName: selectedGroup, search, limit: 300 }),
+        api.queryChannels({ groupName: selectedGroup, search, includeHidden: showHidden, limit: 300 }),
       ]);
       setSources(srcs);
       setGroups(grps);
@@ -43,7 +44,28 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
   useEffect(() => {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedGroup, search]);
+  }, [selectedGroup, search, showHidden]);
+
+  const handleToggleFavorite = async (ch: Channel) => {
+    try {
+      const added = await api.toggleFavorite({
+        id: "",
+        item_type: "channel",
+        external_id: ch.id,
+        title: ch.name,
+        poster_url: ch.logo_url,
+        backdrop_url: null,
+        subtitle: ch.group_name,
+        rating: null,
+        year: null,
+        priority: 0,
+        added_at: new Date().toISOString(),
+      });
+      toast.success(added ? "أُضيفت القناة إلى المفضلة" : "أُزيلت القناة من المفضلة");
+    } catch (e) {
+      toast.error(String(e));
+    }
+  };
 
   const handleImport = async () => {
     if (!sourceName.trim() || !sourceUrl.trim()) {
@@ -103,6 +125,9 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
             استيراد قوائم M3U/M3U8 الحقيقية، إدارة المصادر، ودليل البرامج الإلكتروني XMLTV EPG.
           </p>
         </div>
+        <GlassButton onClick={() => setShowHidden((v) => !v)}>
+          {showHidden ? "إخفاء المخفية" : "إظهار المخفية"}
+        </GlassButton>
         <GlassButton icon={<HugeiconsIcon icon={RefreshIcon} />} onClick={loadAll}>
           {t("refresh")}
         </GlassButton>
@@ -279,11 +304,14 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
                 >
                   {t("play")}
                 </GlassButton>
+                <GlassButton size="sm" onClick={() => handleToggleFavorite(ch)}>
+                  ★
+                </GlassButton>
                 <GlassButton size="sm" onClick={() => handleInspectEpg(ch)}>
                   EPG
                 </GlassButton>
                 <GlassButton size="sm" onClick={() => handleToggleHide(ch)}>
-                  {t("hide")}
+                  {ch.hidden ? t("show") : t("hide")}
                 </GlassButton>
               </div>
             </div>

@@ -58,6 +58,7 @@ export function PlayerModal({
   const [activeAudio, setActiveAudio] = useState(0);
   const [activeSub, setActiveSub] = useState<string>("off");
   const [showControls, setShowControls] = useState(true);
+  const [showInfo, setShowInfo] = useState(false);
   const hideTimer = useRef<number | null>(null);
 
   // Attach HLS.js or native source
@@ -310,15 +311,29 @@ export function PlayerModal({
           <h2 className="truncate text-lg font-bold text-white">{source.title}</h2>
           {source.subtitle && <p className="truncate text-xs text-white/70">{source.subtitle}</p>}
         </div>
-        <GlassButton
-          size="md"
-          aria-label="Close player"
-          className="w-10 !px-0"
-          onClick={onClose}
-        >
-          <HugeiconsIcon icon={Cancel01Icon} />
-        </GlassButton>
+        <div className="flex items-center gap-2">
+          <GlassButton size="md" onClick={() => setShowInfo((v) => !v)}>
+            Info
+          </GlassButton>
+          <GlassButton
+            size="md"
+            aria-label="Close player"
+            className="w-10 !px-0"
+            onClick={onClose}
+          >
+            <HugeiconsIcon icon={Cancel01Icon} />
+          </GlassButton>
+        </div>
       </div>
+
+      {showInfo && (
+        <div className="absolute end-4 top-20 z-20 w-80 max-w-[90vw] rounded-2xl border border-white/15 bg-black/85 p-3 text-xs text-white/80">
+          <p className="font-semibold text-sky-300">Source Info</p>
+          <p className="mt-1">Type: {source.isLive ? "Live HLS" : source.itemType}</p>
+          <p className="mt-0.5">Speed: {speed}x</p>
+          <p className="mt-0.5 break-all text-white/55">{source.url}</p>
+        </div>
+      )}
 
       {/* Bottom Overlay */}
       <div

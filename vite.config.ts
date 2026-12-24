@@ -19,7 +19,6 @@ export default defineConfig({
         manualChunks: {
           react: ["react", "react-dom"],
           hls: ["hls.js"],
-          three: ["three"],
         },
       },
     },
