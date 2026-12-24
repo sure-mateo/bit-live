@@ -78,7 +78,7 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
       {!query.trim() && history.length > 0 && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/60">سجل البحث</span>
+            <span className="text-xs font-semibold text-white/60">Recent Searches</span>
             <GlassButton
               size="sm"
               onClick={async () => {

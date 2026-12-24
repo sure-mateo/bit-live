@@ -95,18 +95,18 @@ export function DetailModal({
   const handleFavorite = async () => {
     if (!detail) return;
     const added = await api.toggleFavorite(toLibraryItem(detail));
-    toast.success(added ? "أُضيف إلى المفضلة" : "أُزيل من المفضلة");
+    toast.success(added ? "Added to favorites" : "Removed from favorites");
   };
 
   const handleWatchlist = async () => {
     if (!detail) return;
     const added = await api.toggleWatchlist(toLibraryItem(detail));
-    toast.success(added ? "أُضيف إلى قائمة المتابعة" : "أُزيل من قائمة المتابعة");
+    toast.success(added ? "Added to watchlist" : "Removed from watchlist");
   };
 
   const handleLoadStreams = async (season?: number, episode?: number) => {
     if (!detail?.imdb_id) {
-      toast("لا يتوفر معرّف IMDb لجلب مصادر Stremio");
+      toast("No IMDb ID available to fetch Stremio streams");
       return;
     }
     setLoadingStreams(true);
@@ -118,7 +118,7 @@ export function DetailModal({
           : detail.imdb_id;
       const list = await api.addonStreams(contentType, stremioId);
       setStreams(list);
-      if (list.length === 0) toast("لم تعثر الإضافات المفعلة على مصادر تشغيل");
+      if (list.length === 0) toast("No streams returned by enabled addons");
     } catch (e) {
       toast.error(String(e));
     } finally {
@@ -160,10 +160,10 @@ export function DetailModal({
       openUrl(stream.external_url).catch(() => {});
     } else if (stream.info_hash) {
       const magnet = `magnet:?xt=urn:btih:${stream.info_hash}&dn=${encodeURIComponent(detail.title)}`;
-      toast("جاري إرسال الرابط إلى Real-Debrid...");
+      toast("Sending magnet to Real-Debrid...");
       try {
         const torrentId = await api.debridAddMagnet(magnet);
-        toast.success(`أُضيف إلى Real-Debrid (المعرف: ${torrentId})`);
+        toast.success(`Added to Real-Debrid (ID: ${torrentId})`);
       } catch (e) {
         toast.error(String(e));
       }

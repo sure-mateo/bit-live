@@ -283,7 +283,7 @@ export function PlayerModal({
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
-        onError={() => setError("تعذر تشغيل هذا المصدر. تحقق من الرابط أو صيغة الوسائط.")}
+        onError={() => setError("Failed to play this source. Check the URL or media format.")}
         onEnded={() => {
           onEnded?.();
           if (hasNextEpisode && onNextEpisode) onNextEpisode();
@@ -307,7 +307,7 @@ export function PlayerModal({
             <p className="text-base font-semibold text-rose-300">{error}</p>
             <p className="mt-2 truncate text-xs text-white/50">{source.url}</p>
             <div className="mt-4 flex justify-center gap-2">
-              <GlassButton onClick={onClose}>إغلاق</GlassButton>
+              <GlassButton onClick={onClose}>Close</GlassButton>
             </div>
           </div>
         </div>

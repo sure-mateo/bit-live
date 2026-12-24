@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BIT LIVE — Live TV, Movies, Series &amp; Player</title>
+    <meta
+      name="description"
+      content="BIT LIVE is a fast, open-source cross-platform app for Live TV (M3U/EPG), Movies, Series, Personal Library, Stremio Addons, and Discord Rich Presence."
+    />
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="ambient ambient-1"></div>
+    <div class="ambient ambient-2"></div>
+
+    <!-- Header -->
+    <header class="nav-wrap">
+      <nav class="nav container">
+        <a href="#top" class="brand">
+          <img src="logo.png" alt="BIT LIVE logo" />
+          <span class="wordmark">BIT <span class="badge-live">LIVE</span></span>
+        </a>
+        <div class="nav-links">
+          <a href="#features">Features</a>
+          <a href="#download">Download</a>
+          <a href="#faq">FAQ</a>
+          <a href="https://github.com/sure-mateo/bit-live" target="_blank" rel="noopener" class="nav-gh">GitHub</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <!-- Hero -->
+      <section class="hero container">
+        <div class="hero-pill">
+          <span class="dot"></span>
+          <span id="hero-version">Fetching latest release…</span>
+        </div>
+        <h1>
+          Watch everything in one
+          <span class="gradient-text">Liquid Glass</span>
+          experience.
+        </h1>
+        <p class="hero-sub">
+          Free, open-source streaming and media hub built with Tauri v2, Rust, and React.
+          Live TV via IPTV-org, Movies &amp; Series out of the box, Stremio Addons, Real-Debrid,
+          Discord Rich Presence, and local-first privacy.
+        </p>
+        <div class="hero-actions">
+          <a id="primary-dl-btn" href="#download" class="btn btn-primary">
+            Download Latest Release
+          </a>
+          <a href="https://github.com/sure-mateo/bit-live" target="_blank" rel="noopener" class="btn btn-glass">
+            View Source Code
+          </a>
+        </div>
+        <p id="detected-os" class="detected-note">Auto-detecting your platform…</p>
+      </section>
+
+      <!-- Features -->
+      <section id="features" class="section container">
+        <div class="section-head">
+          <h2>Built for speed, privacy, and zero setup</h2>
+          <p>No paid API keys required. Install and start watching in seconds.</p>
+        </div>
+        <div class="grid-3">
+          <article class="glass-card">
+            <div class="icon">📺</div>
+            <h3>Live TV &amp; EPG</h3>
+            <p>Pre-configured with IPTV-org playlists, multi-source M3U import, favorites, categories, and XMLTV EPG guide.</p>
+          </article>
+          <article class="glass-card">
+            <div class="icon">🎬</div>
+            <h3>Free Movies &amp; Series</h3>
+            <p>Zero-key Cinemeta catalog built in for instant browsing, search, cast, seasons, and episodes — plus optional TMDB.</p>
+          </article>
+          <article class="glass-card">
+            <div class="icon">⚡</div>
+            <h3>Real HLS Player</h3>
+            <p>Adaptive quality, audio &amp; subtitle switching, speed control, Picture-in-Picture, ±10s/±30s seek, and auto resume.</p>
+          </article>
+          <article class="glass-card">
+            <div class="icon">🧩</div>
+            <h3>Stremio &amp; Real-Debrid</h3>
+            <p>Install community Stremio addons with priority ordering, and connect Real-Debrid for magnets and unrestricted links.</p>
+          </article>
+          <article class="glass-card">
+            <div class="icon">🔒</div>
+            <h3>Local-First Library</h3>
+            <p>Favorites, watchlist, history, and custom playlists stored locally in SQLite. Export &amp; import one JSON file across devices.</p>
+          </article>
+          <article class="glass-card">
+            <div class="icon">💎</div>
+            <h3>Liquid Glass &amp; UI LITE</h3>
+            <p>Native dark glass interface with a one-click UI LITE mode for older hardware, TV DPAD support, and Discord Rich Presence.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Download Center -->
+      <section id="download" class="section container">
+        <div class="section-head">
+          <h2>Download BIT LIVE</h2>
+          <p id="release-meta">Loading latest assets directly from GitHub Releases…</p>
+        </div>
+
+        <div class="dl-grid" id="dl-grid">
+          <div class="glass-card dl-card">
+            <div class="dl-os">Windows</div>
+            <p class="dl-desc">Windows 10 / 11 (x64)</p>
+            <div class="dl-btns" id="dl-windows"><span class="muted">Loading…</span></div>
+          </div>
+          <div class="glass-card dl-card">
+            <div class="dl-os">Android</div>
+            <p class="dl-desc">Signed APK for phones</p>
+            <div class="dl-btns" id="dl-android"><span class="muted">Loading…</span></div>
+          </div>
+          <div class="glass-card dl-card">
+            <div class="dl-os">macOS</div>
+            <p class="dl-desc">Apple Silicon (aarch64)</p>
+            <div class="dl-btns" id="dl-macos"><span class="muted">Loading…</span></div>
+          </div>
+          <div class="glass-card dl-card">
+            <div class="dl-os">Linux</div>
+            <p class="dl-desc">AppImage / .deb / .rpm</p>
+            <div class="dl-btns" id="dl-linux"><span class="muted">Loading…</span></div>
+          </div>
+        </div>
+
+        <div class="all-releases">
+          <a href="https://github.com/sure-mateo/bit-live/releases" target="_blank" rel="noopener" class="btn btn-glass">
+            Browse All Releases on GitHub →
+          </a>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section id="faq" class="section container">
+        <div class="section-head">
+          <h2>Frequently Asked Questions</h2>
+        </div>
+        <div class="faq-list">
+          <details class="glass-card faq-item">
+            <summary>Do I need to pay or create an account?</summary>
+            <p>No. BIT LIVE is free, open-source, and works right away with zero accounts and zero paid API keys.</p>
+          </details>
+          <details class="glass-card faq-item">
+            <summary>Will updating delete my favorites or playlists?</summary>
+            <p>No. All your data lives safely in your local SQLite database inside the app data folder and stays intact across updates.</p>
+          </details>
+          <details class="glass-card faq-item">
+            <summary>How do I move my data to another computer or phone?</summary>
+            <p>Open Settings → Account &amp; Sync and click Export Data File (.json), then import that file on your other device.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer container">
+      <div class="footer-inner">
+        <span>© <span id="year"></span> BIT LIVE — Open Source</span>
+        <div class="footer-links">
+          <a href="https://github.com/sure-mateo/bit-live" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/sure-mateo/bit-live/releases" target="_blank" rel="noopener">Releases</a>
+          <a href="https://github.com/sure-mateo/bit-live/issues" target="_blank" rel="noopener">Issues</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="app.js"></script>
+  </body>
+</html>

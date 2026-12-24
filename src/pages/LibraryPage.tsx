@@ -53,7 +53,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
     if (!newPlaylistName.trim()) return;
     await api.createPlaylist(newPlaylistName.trim());
     setNewPlaylistName("");
-    toast.success("تم إنشاء القائمة");
+    toast.success("Playlist created");
     await loadAll();
   };
 
@@ -63,14 +63,14 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
       setSelectedPlaylist(null);
       setPlaylistItems([]);
     }
-    toast("تم حذف القائمة");
+    toast("Playlist deleted");
     await loadAll();
   };
 
   const handleClearHistory = async () => {
     await api.clearHistory();
     setHistory([]);
-    toast("تم مسح سجل المشاهدة");
+    toast("Watch history cleared");
   };
 
   const handleMovePlaylistItem = async (index: number, delta: -1 | 1) => {
@@ -97,7 +97,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
     a.download = `playlist-${selectedPlaylist.name.replace(/\s+/g, "-")}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("تم تصدير القائمة");
+    toast.success("Playlist exported");
   };
 
   const q = libSearch.trim().toLowerCase();

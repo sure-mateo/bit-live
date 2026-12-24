@@ -266,7 +266,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
           </div>
         ) : (
           <div className="bit-panel rounded-2xl p-5 text-sm text-white/65">
-            لا توجد قنوات مستوردة بعد. افتح قسم <strong className="text-white">{t("live")}</strong> لاستيراد قائمة M3U حقيقية.
+            No live channels loaded yet. Open <strong className="text-white">{t("live")}</strong> to refresh or import an M3U playlist.
           </div>
         )}
       </section>

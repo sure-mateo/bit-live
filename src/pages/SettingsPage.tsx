@@ -49,7 +49,7 @@ export function SettingsPage() {
     try {
       const a = await api.installAddon(addonUrl.trim());
       setAddonUrl("");
-      toast.success(`تم تثبيت الإضافة: ${a.name}`);
+      toast.success(`Installed addon: ${a.name}`);
       setAddons(await api.listAddons());
     } catch (e) {
       toast.error(String(e));
@@ -61,7 +61,7 @@ export function SettingsPage() {
       const [user, torrents] = await Promise.all([api.debridUser(), api.debridTorrents()]);
       setRdUser(user);
       setRdTorrents(torrents);
-      toast.success(`متصل: ${user.username} (${user.account_type})`);
+      toast.success(`Connected: ${user.username} (${user.account_type})`);
     } catch (e) {
       toast.error(String(e));
     }
@@ -72,7 +72,7 @@ export function SettingsPage() {
     try {
       const id = await api.debridAddMagnet(rdMagnet.trim());
       setRdMagnet("");
-      toast.success(`أُضيف Magnet (${id})`);
+      toast.success(`Added magnet (${id})`);
       setRdTorrents(await api.debridTorrents());
     } catch (e) {
       toast.error(String(e));
@@ -80,13 +80,13 @@ export function SettingsPage() {
   };
 
   const handleResetAll = async () => {
-    if (!window.confirm("سيتم حذف جميع المفضلة، السجل، القوائم، القنوات، والإضافات المحلية. هل أنت متأكد؟")) {
+    if (!window.confirm("This will delete all local favorites, history, playlists, channels, and addons. Continue?")) {
       return;
     }
     try {
       await api.resetAllData();
       setAddons([]);
-      toast.success("تمت إعادة تعيين البيانات المحلية");
+      toast.success("Local data has been reset");
     } catch (e) {
       toast.error(String(e));
     }
@@ -101,7 +101,7 @@ export function SettingsPage() {
     a.download = `bit-live-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success("تم تصدير النسخة الاحتياطية");
+    toast.success("Backup exported");
   };
 
   const handleImport = async (file: File | null) => {
@@ -110,9 +110,9 @@ export function SettingsPage() {
       const text = await file.text();
       const parsed = JSON.parse(text);
       await api.importBackup(parsed);
-      toast.success("تم استيراد النسخة الاحتياطية بنجاح");
+      toast.success("Backup imported successfully");
     } catch (e) {
-      toast.error(`فشل استيراد النسخة: ${String(e)}`);
+      toast.error(`Backup import failed: ${String(e)}`);
     }
   };
 
@@ -136,7 +136,7 @@ export function SettingsPage() {
 
       {tab === "general" && (
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
-          <Row label="Language / اللغة">
+          <Row label="Language">
             <GlassSelect
               label=""
               className="w-48"
@@ -148,7 +148,7 @@ export function SettingsPage() {
               ]}
             />
           </Row>
-          <Row label="Region / المنطقة">
+          <Row label="Region">
             <GlassSelect
               label=""
               className="w-36"
@@ -160,7 +160,7 @@ export function SettingsPage() {
               }))}
             />
           </Row>
-          <Row label="Scrollbar Side / جهة شريط التمرير">
+          <Row label="Scrollbar Side">
             <GlassSelect
               label=""
               className="w-36"

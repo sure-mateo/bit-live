@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -12,7 +11,6 @@ import {
   Tv01Icon,
 } from "@hugeicons/core-free-icons";
 import { GlassButton } from "@/components/liquid-glass";
-import { sweepPage } from "@/components/liquid-glass/glass-sweep";
 import { GlassTabBar } from "@/components/liquid-glass/glass-tab-bar";
 import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 import { DetailModal } from "@/components/DetailModal";
@@ -29,16 +27,16 @@ import { AppSettingsProvider, useAppSettings } from "@/lib/ui-mode";
 import type { AppTab, PlayerSource, UpdateCheckResult } from "@/lib/types";
 
 function BitLiveShell() {
-  const { t, settings, loaded, isRtl, uiLite } = useAppSettings();
+  const { t, settings, loaded, isRtl } = useAppSettings();
   const [tab, setTab] = useState<AppTab>("home");
   const [visited, setVisited] = useState<Set<AppTab>>(() => new Set(["home"]));
   const [selectedMedia, setSelectedMedia] = useState<{ mediaType: "movie" | "tv"; id: number } | null>(null);
   const [playerSource, setPlayerSource] = useState<PlayerSource | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [dismissUpdate, setDismissUpdate] = useState(false);
-  const tabBarRef = useRef<HTMLDivElement>(null);
 
-  const commitNavigate = (next: AppTab) => {
+  const navigate = (next: AppTab) => {
+    if (next === tab) return;
     setTab(next);
     setVisited((prev) => {
       if (prev.has(next)) return prev;
@@ -46,31 +44,6 @@ function BitLiveShell() {
       copy.add(next);
       return copy;
     });
-  };
-
-  const navigate = (next: AppTab) => {
-    if (next === tab) return;
-    if (uiLite) {
-      commitNavigate(next);
-      return;
-    }
-    const rect = tabBarRef.current?.getBoundingClientRect();
-    const at = rect
-      ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
-      : { x: window.innerWidth / 2, y: window.innerHeight - 48 };
-    const started = sweepPage({
-      at,
-      from: "bottom",
-      under: null,
-      colors: ["#0c4a6e", "#0284c7", "#38bdf8", "#bae6fd"],
-      work: Promise.resolve(),
-      change: () => {
-        flushSync(() => commitNavigate(next));
-      },
-    });
-    if (!started) {
-      commitNavigate(next);
-    }
   };
 
   // Background check against GitHub Releases (defaults to sure-mateo/bit-live)
@@ -221,7 +194,7 @@ function BitLiveShell() {
 
       {/* Floating Liquid Glass Tab Bar — no scrollbars */}
       <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3">
-        <div ref={tabBarRef} className="pointer-events-auto max-w-full overflow-visible py-1">
+        <div className="pointer-events-auto max-w-full overflow-visible py-1">
           <GlassTabBar
             aria-label="Main Navigation"
             value={tab}

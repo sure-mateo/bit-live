@@ -1,5 +1,7 @@
 # BIT LIVE
 
+**Official Website & Downloads:** https://bit-live.xo.je/
+
 A cross-platform media discovery, streaming, and library desktop app for **Live TV (M3U/EPG)**, **Movies**, **Series**, **Personal Library**, **Stremio Addons**, **Real-Debrid**, and **Discord Rich Presence** — built with **Tauri v2, Rust, React 19, TypeScript, SQLite, and Liquid Glass**.
 
 ## Tech Stack

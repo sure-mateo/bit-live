@@ -83,7 +83,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppSettingsContext.Provider value={value}>
-      <GlassSurfaceProvider surface={uiLite ? "frosted" : "hybrid"}>
+      <GlassSurfaceProvider surface="frosted">
         {children}
       </GlassSurfaceProvider>
     </AppSettingsContext.Provider>

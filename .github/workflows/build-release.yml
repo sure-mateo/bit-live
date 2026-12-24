@@ -109,18 +109,35 @@ jobs:
       - name: Build Android APK (aarch64)
         run: npx tauri android build --apk --target aarch64
 
+      - name: Sign and zipalign Android APK
+        run: |
+          UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Found APK: $UNSIGNED_APK"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
+          keytool -genkeypair -v -keystore /tmp/bitlive.keystore -alias bitlive \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass bitlive123 -keypass bitlive123 \
+            -dname "CN=BIT LIVE, OU=App, O=BIT LIVE, L=Global, S=Global, C=US"
+          ALIGNED_APK="/tmp/BIT-LIVE-aligned.apk"
+          SIGNED_APK="BIT-LIVE-android-signed.apk"
+          "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" sign --ks /tmp/bitlive.keystore \
+            --ks-key-alias bitlive --ks-pass pass:bitlive123 --key-pass pass:bitlive123 \
+            --out "$SIGNED_APK" "$ALIGNED_APK"
+          "$BUILD_TOOLS/apksigner" verify "$SIGNED_APK"
+          ls -lh "$SIGNED_APK"
+
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: bit-live-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          path: BIT-LIVE-android-signed.apk
 
       - name: Attach APK to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          APK_PATH=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          if [ -n "$APK_PATH" ]; then
-            gh release upload "${{ github.ref_name }}" "$APK_PATH" --clobber
+          if [ -f "BIT-LIVE-android-signed.apk" ]; then
+            gh release upload "${{ github.ref_name }}" "BIT-LIVE-android-signed.apk" --clobber
           fi

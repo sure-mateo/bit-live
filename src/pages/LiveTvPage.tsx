@@ -61,7 +61,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
         priority: 0,
         added_at: new Date().toISOString(),
       });
-      toast.success(added ? "أُضيفت القناة إلى المفضلة" : "أُزيلت القناة من المفضلة");
+      toast.success(added ? "Added channel to favorites" : "Removed channel from favorites");
     } catch (e) {
       toast.error(String(e));
     }
@@ -69,13 +69,13 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
 
   const handleImport = async () => {
     if (!sourceName.trim() || !sourceUrl.trim()) {
-      toast("أدخل اسم المصدر ورابط أو مسار ملف M3U");
+      toast("Enter a playlist name and M3U URL or local file path");
       return;
     }
     setBusy(true);
     try {
       const count = await api.importM3uSource(sourceName.trim(), sourceUrl.trim());
-      toast.success(`تم استيراد ${count} قناة`);
+      toast.success(`Imported ${count} channels`);
       setSourceName("");
       setSourceUrl("");
       await loadAll();
@@ -91,7 +91,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
     setBusy(true);
     try {
       const count = await api.refreshEpg(epgUrl.trim());
-      toast.success(`تم تحديث دليل البرامج (${count} برنامج)`);
+      toast.success(`EPG updated (${count} programs)`);
     } catch (e) {
       toast.error(String(e));
     } finally {
@@ -101,7 +101,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
 
   const handleDeleteSource = async (id: string) => {
     await api.deleteM3uSource(id);
-    toast("تم حذف المصدر");
+    toast("Source deleted");
     await loadAll();
   };
 
@@ -122,11 +122,11 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
         <div>
           <h1 className="text-2xl font-bold text-white">{t("live")}</h1>
           <p className="text-xs text-white/60">
-            استيراد قوائم M3U/M3U8 الحقيقية، إدارة المصادر، ودليل البرامج الإلكتروني XMLTV EPG.
+            Import M3U/M3U8 playlists, manage multiple sources, and browse XMLTV EPG schedules.
           </p>
         </div>
         <GlassButton onClick={() => setShowHidden((v) => !v)}>
-          {showHidden ? "إخفاء المخفية" : "إظهار المخفية"}
+          {showHidden ? "Hide Hidden" : "Show Hidden"}
         </GlassButton>
         <GlassButton icon={<HugeiconsIcon icon={RefreshIcon} />} onClick={loadAll}>
           {t("refresh")}
@@ -140,7 +140,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
           <div className="flex flex-wrap gap-2">
             <GlassInput
               className="min-w-[150px] flex-1"
-              placeholder="اسم القائمة (مثال: IPTV)"
+              placeholder="Playlist name (e.g. IPTV)"
               value={sourceName}
               onValueChange={setSourceName}
             />
@@ -206,7 +206,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
       <div className="flex flex-wrap items-center gap-2">
         <GlassInput
           className="w-full sm:w-72"
-          placeholder="تصفية القنوات..."
+          placeholder="Filter channels..."
           value={search}
           onValueChange={setSearch}
         />
@@ -238,7 +238,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
             </GlassButton>
           </div>
           {activeEpg.programs.length === 0 ? (
-            <p className="mt-2 text-xs text-white/55">لا توجد برامج مطابقة لهذه القناة.</p>
+            <p className="mt-2 text-xs text-white/55">No EPG programs found for this channel.</p>
           ) : (
             <ul className="mt-2 grid gap-2 sm:grid-cols-2">
               {activeEpg.programs.map((p, i) => (
@@ -258,7 +258,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
       {/* Channel Grid */}
       {channels.length === 0 ? (
         <div className="bit-panel rounded-2xl p-8 text-center text-sm text-white/60">
-          {t("noData")} — أضف رابط قائمة M3U في الأعلى لبدء المشاهدة.
+          {t("noData")} — Add an M3U playlist URL above or click Refresh.
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
