@@ -281,7 +281,7 @@ export function SettingsPage() {
           </Row>
           <Row label="Skip Intro Button (+85s / key S)">
             <GlassButton
-              size="sm"
+              size="md"
               onClick={() =>
                 saveField(
                   "player_skip_intro",
@@ -290,6 +290,21 @@ export function SettingsPage() {
               }
             >
               {settings.player_skip_intro === "true" ? "ON" : "OFF"}
+            </GlassButton>
+          </Row>
+          <Row label="Built-in P2P Torrent Streaming (Stremio-style, Free)">
+            <GlassButton
+              size="md"
+              material={settings.p2p_enabled !== "false" ? "tinted" : "clear"}
+              className={settings.p2p_enabled !== "false" ? "bg-sky-500 text-white" : ""}
+              onClick={() =>
+                saveField(
+                  "p2p_enabled",
+                  settings.p2p_enabled === "false" ? "true" : "false"
+                )
+              }
+            >
+              {settings.p2p_enabled === "false" ? "OFF" : "ON"}
             </GlassButton>
           </Row>
         </div>

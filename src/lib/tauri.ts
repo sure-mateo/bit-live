@@ -16,6 +16,8 @@ import type {
   StremioSubtitle,
   SyncStatus,
   LiveEventConfig,
+  TorrentEngineStatus,
+  TorrentStreamResponse,
   TmdbDetail,
   TmdbEpisode,
   TmdbGenre,
@@ -145,4 +147,7 @@ export const api = {
     invoke<string>("download_and_install_update", { assetUrl, assetName }),
   fetchLiveEvent: (repoSlug?: string) =>
     invoke<LiveEventConfig | null>("fetch_live_event", { repoSlug: repoSlug ?? null }),
+  torrentStatus: () => invoke<TorrentEngineStatus>("torrent_status"),
+  torrentPlay: (infoHash: string, fileIdx?: number) =>
+    invoke<TorrentStreamResponse>("torrent_play", { infoHash, fileIdx: fileIdx ?? null }),
 };

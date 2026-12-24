@@ -6,6 +6,7 @@ pub mod services;
 use commands::AppState;
 use db::Database;
 use services::discord::DiscordService;
+use services::torrent::TorrentService;
 use std::sync::Arc;
 use tauri::Manager;
 
@@ -21,6 +22,7 @@ pub fn run() {
             let db_path = app_data.join("bit_live.db");
             let database = Arc::new(Database::open(&db_path).expect("failed to initialize SQLite database"));
             let discord = DiscordService::new("1585678921993822210");
+            let torrent = TorrentService::new(std::env::temp_dir().join("bit-live-p2p"));
 
             // Auto-load default iptv-org playlist on first launch in the background
             let db_for_boot = Arc::clone(&database);
@@ -41,6 +43,7 @@ pub fn run() {
             app.manage(AppState {
                 db: database,
                 discord: Arc::new(discord),
+                torrent: Arc::new(torrent),
             });
             Ok(())
         })
@@ -103,6 +106,8 @@ pub fn run() {
             commands::check_updates,
             commands::download_and_install_update,
             commands::fetch_live_event,
+            commands::torrent_status,
+            commands::torrent_play,
         ])
         .run(tauri::generate_context!())
         .expect("error while running BIT LIVE");

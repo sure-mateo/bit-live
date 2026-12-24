@@ -159,11 +159,26 @@ export function DetailModal({
     } else if (stream.external_url) {
       openUrl(stream.external_url).catch(() => {});
     } else if (stream.info_hash) {
-      const magnet = `magnet:?xt=urn:btih:${stream.info_hash}&dn=${encodeURIComponent(detail.title)}`;
-      toast("Sending magnet to Real-Debrid...");
+      // Stremio-style local P2P streaming first (free, no Real-Debrid needed!)
+      toast("Starting local P2P stream (no Real-Debrid required)...");
       try {
-        const torrentId = await api.debridAddMagnet(magnet);
-        toast.success(`Added to Real-Debrid (ID: ${torrentId})`);
+        const res = await api.torrentPlay(
+          stream.info_hash,
+          stream.file_idx ?? undefined
+        );
+        onPlay({
+          key: ep
+            ? `series:${detail.id}:s${ep.season_number}:e${ep.episode_number}`
+            : `movie:${detail.id}`,
+          itemType: mediaType === "tv" ? "series" : "movie",
+          externalId: String(detail.id),
+          title: ep ? `${detail.title} — S${ep.season_number}E${ep.episode_number}` : detail.title,
+          subtitle: res.filename,
+          url: res.stream_url,
+          posterUrl: detail.poster_url,
+          season: ep?.season_number,
+          episode: ep?.episode_number,
+        });
       } catch (e) {
         toast.error(String(e));
       }

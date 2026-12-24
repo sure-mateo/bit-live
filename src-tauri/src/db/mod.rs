@@ -337,6 +337,7 @@ impl Database {
             ("player_default_speed", "1"),
             ("player_skip_intro", "false"),
             ("player_auto_next", "true"),
+            ("p2p_enabled", "true"),
             ("network_timeout_secs", "20"),
             ("update_channel", "stable"),
             ("discord_enabled", "true"),

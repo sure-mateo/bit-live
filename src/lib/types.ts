@@ -269,6 +269,21 @@ export interface UpdateProgressEvent {
   stage: string;
 }
 
+export interface TorrentStreamResponse {
+  torrent_id: number;
+  file_idx: number;
+  filename: string;
+  stream_url: string;
+  info_hash: string;
+}
+
+export interface TorrentEngineStatus {
+  supported: boolean;
+  running: boolean;
+  port: number | null;
+  message: string;
+}
+
 export interface LiveEventConfig {
   id: string;
   active: boolean;

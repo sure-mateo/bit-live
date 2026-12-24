@@ -6,4 +6,5 @@ pub mod secrets;
 pub mod stremio;
 pub mod sync;
 pub mod tmdb;
+pub mod torrent;
 pub mod updater;

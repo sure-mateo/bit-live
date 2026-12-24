@@ -11,6 +11,7 @@ use crate::services::sync::{self, SyncStatus};
 use crate::services::tmdb::{
     self, TmdbDetail, TmdbEpisode, TmdbGenre, TmdbListResponse,
 };
+use crate::services::torrent::{TorrentEngineStatus, TorrentService, TorrentStreamResponse};
 use crate::services::updater::{self, LiveEventConfig, UpdateCheckResult};
 use chrono::Utc;
 use std::collections::HashMap;
@@ -21,6 +22,7 @@ use uuid::Uuid;
 pub struct AppState {
     pub db: Arc<Database>,
     pub discord: Arc<DiscordService>,
+    pub torrent: Arc<TorrentService>,
 }
 
 // ---- Settings & Cache ----
@@ -434,4 +436,25 @@ pub async fn fetch_live_event(
     repo_slug: Option<String>,
 ) -> AppResult<Option<LiveEventConfig>> {
     updater::fetch_live_event(&state.db, repo_slug.as_deref()).await
+}
+
+// ---- Local P2P Torrent Streaming Engine (Stremio-style) ----
+#[tauri::command]
+pub async fn torrent_status(state: State<'_, AppState>) -> AppResult<TorrentEngineStatus> {
+    Ok(state.torrent.status().await)
+}
+
+#[tauri::command]
+pub async fn torrent_play(
+    state: State<'_, AppState>,
+    info_hash: String,
+    file_idx: Option<usize>,
+) -> AppResult<TorrentStreamResponse> {
+    let enabled = state.db.get_setting("p2p_enabled")?.as_deref() != Some("false");
+    if !enabled {
+        return Err(crate::error::AppError::NotConfigured(
+            "Local P2P streaming engine is disabled. Enable it in Settings → Player.".into(),
+        ));
+    }
+    state.torrent.play_magnet(&info_hash, file_idx).await
 }

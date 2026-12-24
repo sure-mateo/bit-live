@@ -1,6 +1,6 @@
 [package]
 name = "bit-live"
-version = "0.4.3"
+version = "0.5.0"
 description = "BIT LIVE — Integrated Live TV, Movies, Series, Library, Addons & Media Player"
 authors = ["BIT LIVE"]
 edition = "2021"
@@ -28,3 +28,5 @@ urlencoding = "2"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 discord-rich-presence = "0.2"
+librqbit = { version = "9.1", default-features = false, features = ["rust-tls", "http-api", "tracing-subscriber-utils"] }
+librqbit-dualstack-sockets = "0.7"
