@@ -103,9 +103,14 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
             </>
           ) : (
             <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                <img
+                  src="/logo.png"
+                  alt="BIT LIVE"
+                  className="h-12 w-12 object-contain brightness-0 invert drop-shadow-[0_0_12px_rgba(56,189,248,0.5)]"
+                />
                 <GlassBadge>BIT</GlassBadge>
-                <span className="text-xs text-white/60">Tauri v2 • Rust • SQLite • Liquid Glass</span>
+                <span className="text-xs text-white/60">Free Catalog • Live TV • Liquid Glass</span>
               </div>
               <h1 className="text-3xl font-extrabold text-white">BIT LIVE</h1>
               <p className="max-w-xl text-sm leading-relaxed text-white/75">

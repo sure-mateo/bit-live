@@ -41,6 +41,23 @@ function BitLiveShell() {
 
   return (
     <div className="bit-canvas relative flex h-dvh flex-col overflow-hidden">
+      {/* Subtle Brand Header */}
+      <header className="flex shrink-0 items-center justify-between border-b border-white/[0.06] bg-black/20 px-4 py-2.5 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => setTab("home")}
+          className="flex items-center gap-2.5 rounded-xl focus-visible:outline-sky-400"
+        >
+          <img
+            src="/logo.png"
+            alt="BIT LIVE"
+            className="h-8 w-8 object-contain brightness-0 invert drop-shadow-[0_0_8px_rgba(56,189,248,0.45)]"
+          />
+          <span className="text-sm font-extrabold tracking-widest text-white">BIT LIVE</span>
+        </button>
+        <span className="hidden text-xs text-white/45 sm:inline">Live TV • Movies • Series</span>
+      </header>
+
       {/* Main scrollable content */}
       <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-[1440px]">
