@@ -189,6 +189,28 @@ body,
   will-change: transform;
 }
 
+@keyframes bitTwinkle {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.bit-twinkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bitTwinkle 2.4s ease-in-out infinite;
+}
+
+.bit-xmas-tree {
+  opacity: 0.92;
+  transition: opacity 250ms ease;
+}
+
 [data-ui-lite="true"] .bit-panel {
   background: linear-gradient(180deg, rgba(15, 23, 42, 0.88), rgba(8, 13, 26, 0.92)) !important;
   border-color: rgba(255, 255, 255, 0.13) !important;

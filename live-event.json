@@ -1,11 +1,11 @@
 {
-  "id": "winter-snow-2026",
+  "id": "christmas-2026",
   "active": true,
-  "theme": "snow",
-  "title": "Happy Holidays from BIT LIVE",
-  "message": "Enjoy the seasonal winter theme — you can turn off live events anytime in Settings → General.",
-  "accent_color": "#38bdf8",
-  "intensity": "light",
+  "theme": "christmas",
+  "title": "Merry Christmas from BIT LIVE",
+  "message": "Enjoy the festive winter theme — toggle anytime in Settings → General → Live Seasonal Events.",
+  "accent_color": "#fbbf24",
+  "intensity": "medium",
   "banner_url": null,
   "expires_at": "2027-01-10T23:59:59Z"
 }
