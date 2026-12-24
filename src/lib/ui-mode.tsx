@@ -26,7 +26,7 @@ function detectLowEndDevice(): boolean {
 
 export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Record<string, string>>({
-    language: "ar",
+    language: "en",
     ui_lite: "false",
     ui_lite_auto: "true",
     tv_mode: "false",
@@ -58,7 +58,7 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const lang: Lang = settings.language === "en" ? "en" : "ar";
+  const lang: Lang = settings.language === "ar" ? "ar" : "en";
   const isRtl = lang === "ar";
   const uiLite =
     settings.ui_lite === "true" ||

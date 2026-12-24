@@ -1,30 +1,35 @@
 # BIT LIVE
 
-تطبيق متكامل لاكتشاف وتشغيل وإدارة المحتوى المرئي (Live TV، الأفلام، المسلسلات، المكتبة الشخصية، إضافات Stremio، Real-Debrid، ومشغل وسائط HLS فعلي)، مبني بـ **Tauri v2 + Rust + React 19 + TypeScript + SQLite + Liquid Glass**.
+A cross-platform media discovery, streaming, and library desktop app for **Live TV (M3U/EPG)**, **Movies**, **Series**, **Personal Library**, **Stremio Addons**, **Real-Debrid**, and **Discord Rich Presence** — built with **Tauri v2, Rust, React 19, TypeScript, SQLite, and Liquid Glass**.
 
-## التقنيات المستخدمة
+## Tech Stack
 
-| الجزء | التقنية |
+| Layer | Technology |
 |---|---|
-| التطبيق الأساسي | Tauri v2 |
-| المنطق الخلفي | Rust (Tokio, Reqwest, Rusqlite, Quick-XML, Discord IPC) |
-| الواجهة | React 19 + TypeScript + Vite |
-| نظام التصميم | [Liquid Glass](https://liquidglass.onemorethink.dev/) (المكتبة الفعلية، 42 ملفاً) + Tailwind CSS v4 |
-| وضع الأداء | UI LITE (تلقائي ويدوي) |
-| قاعدة البيانات | SQLite (WAL mode + ترحيلات وفهارس) |
-| المشغل | HLS.js + HTML5 Video (جودة، صوت، ترجمات، سرعة، PiP، اختصارات لوحة المفاتيح والريموت) |
+| App Shell | Tauri v2 |
+| Backend | Rust (Tokio, Reqwest, Rusqlite, Quick-XML, Discord IPC) |
+| Frontend | React 19 + TypeScript + Vite |
+| Design System | [Liquid Glass](https://liquidglass.onemorethink.dev/) (42 verbatim components) + Tailwind CSS v4 |
+| Performance Mode | UI LITE (manual & automatic low-end detection) |
+| Local Database | SQLite (WAL mode, indexes, migrations) |
+| Player | HLS.js + HTML5 Video (quality, audio tracks, subtitles, speed, PiP, keyboard/remote shortcuts) |
 
-## الميزات المنفذة فعلياً
+## Features
 
-- **الشاشة الرئيسية (Home):** Hero، متابعة المشاهدة، الأفلام والمسلسلات الرائجة، الأعلى تقييماً، والقنوات المقترحة.
-- **القنوات المباشرة (Live TV):** استيراد قوائم M3U/M3U8 حقيقية، مصادر متعددة، تصنيفات، بحث، إخفاء القنوات، ودليل البرامج الإلكتروني XMLTV EPG. القنوات العربية مخفية افتراضياً ويمكن إظهارها من الإعدادات.
-- **الأفلام والمسلسلات (Movies / Series):** متصلة فعلياً بـ TMDB API مع تخزين مؤقت في SQLite، تصفية حسب التصنيف والسنة، صفحات تفاصيل كاملة بالممثلين والمواسم والحلقات.
-- **المكتبة الشخصية (Library):** المفضلة، قائمة المتابعة، سجل المشاهدة، قوائم التشغيل المخصصة.
-- **البحث العام (Global Search):** بحث موحد عبر TMDB، القنوات المباشرة، وإضافات Stremio مع سجل بحث محلي وتأخير زمني (debounce) وتجاهل الطلبات القديمة.
-- **الإعدادات (Settings):** اللغة (العربية RTL / الإنجليزية LTR)، وضع UI LITE، وضع التلفزيون (DPAD)، مفاتيح TMDB وReal-Debrid، إدارة إضافات Stremio، البروكسي، Discord Rich Presence، التحديثات، والنسخ الاحتياطي JSON.
-- **BIT Live Sync:** طبقة عميل كاملة جاهزة للربط بخادم مزامنة حقيقي، مع توضيح حالة `not_configured` بصدق عند عدم إعداد خادم.
+- **Home:** Featured hero banner, Continue Watching with progress bars, Trending Movies, Trending Series, Top Rated, and Suggested Live Channels.
+- **Live TV:** Import multiple M3U/M3U8 playlists, category filters, search, favorites, hide/restore channels, and XMLTV EPG program guide. Arabic channels are hidden by default and can be toggled in Settings.
+- **Movies & Series:** Powered by the TMDB API with SQLite TTL caching, genre & year filters, full detail modals with cast, directors, trailers, watch providers by region, seasons/episodes, and recommendations.
+- **Personal Library:** Favorites, Watchlist, Watch History, and custom Playlists with type filters, item reordering (`↑`/`↓`), and JSON export.
+- **Global Search:** Unified debounced search across TMDB, Live Channels, and installed Stremio Addons with local search history and stale-request protection.
+- **Player:** Real HLS/MP4 playback with `±10s` / `±30s` seek, quality selector, audio/subtitle track switching, playback speed, Picture-in-Picture, fullscreen, source info overlay, next-episode hook, and automatic progress saving to SQLite.
+- **Integrations:**
+  - **Stremio Addons:** Install from `manifest.json`, enable/disable, priority ordering, fetch streams, subtitles, and catalog search.
+  - **Real-Debrid:** Verify account status, list torrents with progress, add magnet links, and unrestrict links.
+  - **Discord Rich Presence:** Toggleable live activity updates with graceful fallback when Discord is not running.
+  - **BIT Live Sync:** Client sync layer with conflict strategies (`newest`, `local`, `cloud`, `merge`); honestly reports `not_configured` until a real sync server URL is provided.
+- **Settings & Privacy:** English (LTR, default) and Arabic (RTL) language switch, Region selector, UI LITE mode, TV Mode (DPAD focus rings), HTTP/SOCKS5 proxy & timeout settings, JSON backup export/import, cache clearing, local data reset with confirmation, and GitHub Releases update checker (`stable` / `beta` / `nightly`).
 
-## التشغيل والبناء محلياً
+## Local Development
 
 ```bash
 npm install
@@ -33,13 +38,17 @@ npx tauri dev
 npx tauri build
 ```
 
-## اختبارات Rust
+## Rust Tests
 
 ```bash
 cargo test --manifest-path src-tauri/Cargo.toml
 ```
 
-## ملاحظة حول الترخيص والمصادر
+## Releases
 
-- يستخدم هذا المشروع مكتبة Liquid Glass الفعلية (MIT).
-- لا يتضمن التطبيق أي مفاتيح API خاصة أو قوائم IPTV افتراضية؛ أضف مفتاح TMDB وروابط M3U الخاصة بك من صفحة الإعدادات.
+GitHub Actions (`.github/workflows/build-release.yml`) automatically runs `cargo test` and builds/publishes releases for **Windows**, **Linux**, and **macOS** when a version tag (`v*`) is pushed.
+
+## Notes
+
+- Uses the official [Liquid Glass](https://liquidglass.onemorethink.dev/) component library (MIT).
+- No private API keys or default IPTV playlists are bundled; add your own TMDB API key, M3U sources, Stremio addons, or Real-Debrid token in **Settings**.

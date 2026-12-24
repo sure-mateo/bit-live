@@ -328,7 +328,7 @@ impl Database {
 
         // Seed sensible defaults if absent
         let defaults = [
-            ("language", "ar"),
+            ("language", "en"),
             ("region", "US"),
             ("theme", "dark"),
             ("ui_lite", "false"),

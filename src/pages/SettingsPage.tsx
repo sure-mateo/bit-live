@@ -134,7 +134,7 @@ export function SettingsPage() {
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
           <Row label="Language / اللغة">
             <select
-              value={settings.language ?? "ar"}
+              value={settings.language ?? "en"}
               onChange={(e) => saveField("language", e.target.value)}
               className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
             >
