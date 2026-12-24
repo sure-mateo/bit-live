@@ -99,6 +99,7 @@ function BitLiveShell() {
         <PlayerModal
           source={playerSource}
           defaultSpeed={Number(settings.player_default_speed) || 1}
+          skipIntro={settings.player_skip_intro === "true"}
           onClose={() => setPlayerSource(null)}
         />
       )}

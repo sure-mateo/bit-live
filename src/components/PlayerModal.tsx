@@ -18,6 +18,7 @@ import type { PlayerSource } from "@/lib/types";
 interface PlayerModalProps {
   source: PlayerSource;
   defaultSpeed?: number;
+  skipIntro?: boolean;
   hasNextEpisode?: boolean;
   onNextEpisode?: () => void;
   onClose: () => void;
@@ -36,6 +37,7 @@ function formatTime(secs: number): string {
 export function PlayerModal({
   source,
   defaultSpeed = 1,
+  skipIntro = false,
   hasNextEpisode = false,
   onNextEpisode,
   onClose,
@@ -184,10 +186,19 @@ export function PlayerModal({
         e.preventDefault();
         if (video.paused) video.play().catch(() => {});
         else video.pause();
-      } else if (e.key === "ArrowRight") {
+      } else if (e.key === "ArrowRight" || e.key === "l") {
         video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
-      } else if (e.key === "ArrowLeft") {
+      } else if (e.key === "ArrowLeft" || e.key === "j") {
         video.currentTime = Math.max(0, video.currentTime - 10);
+      } else if (e.key === "ArrowUp") {
+        video.volume = Math.min(1, video.volume + 0.1);
+        setVolume(video.volume);
+        setMuted(false);
+      } else if (e.key === "ArrowDown") {
+        video.volume = Math.max(0, video.volume - 0.1);
+        setVolume(video.volume);
+      } else if (e.key === "s" && skipIntro && !source.isLive) {
+        video.currentTime = Math.min(video.duration || 0, video.currentTime + 85);
       } else if (e.key === "f") {
         toggleFullscreen();
       } else if (e.key === "m") {
@@ -383,6 +394,11 @@ export function PlayerModal({
               <span className="text-xs font-semibold">+30s</span>
             </GlassButtonGroupItem>
           </GlassButtonGroup>
+          {skipIntro && !source.isLive && (
+            <GlassButton size="md" onClick={() => seekBy(85)}>
+              Skip Intro (+85s)
+            </GlassButton>
+          )}
           {hasNextEpisode && onNextEpisode && (
             <GlassButton size="md" material="tinted" className="bg-sky-500 text-white" onClick={onNextEpisode}>
               Next Ep

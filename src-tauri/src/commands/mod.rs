@@ -182,6 +182,7 @@ pub async fn tmdb_list(
     sort_by: Option<String>,
     with_genres: Option<String>,
     year: Option<String>,
+    with_original_language: Option<String>,
 ) -> AppResult<TmdbListResponse> {
     let mut extra = Vec::new();
     if let Some(s) = sort_by {
@@ -201,6 +202,11 @@ pub async fn tmdb_list(
             } else {
                 extra.push(("primary_release_year", y));
             }
+        }
+    }
+    if let Some(lang) = with_original_language {
+        if !lang.is_empty() {
+            extra.push(("with_original_language", lang));
         }
     }
     tmdb::fetch_list(&state.db, &endpoint, &media_type, page.unwrap_or(1), &extra).await
@@ -379,7 +385,11 @@ pub fn discord_set_activity(
     if !enabled {
         return Ok(());
     }
-    let _ = state.discord.set_activity(&details, &activity_state);
+    let client_id = state
+        .db
+        .get_setting("discord_client_id")?
+        .unwrap_or_default();
+    let _ = state.discord.set_activity_with_id(&client_id, &details, &activity_state);
     Ok(())
 }
 

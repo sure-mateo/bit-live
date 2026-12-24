@@ -44,12 +44,14 @@ export function DetailModal({
   const [episodes, setEpisodes] = useState<TmdbEpisode[]>([]);
   const [streams, setStreams] = useState<StremioStream[]>([]);
   const [loadingStreams, setLoadingStreams] = useState(false);
+  const [playlists, setPlaylists] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
     setStreams([]);
+    api.listPlaylists().then((pls) => setPlaylists(pls.map((p) => ({ id: p.id, name: p.name })))).catch(() => {});
     api
       .tmdbDetail(mediaType, id)
       .then((d) => {
@@ -167,6 +169,36 @@ export function DetailModal({
     }
   };
 
+  const handleShare = async () => {
+    if (!detail) return;
+    const url = `https://www.themoviedb.org/${mediaType}/${detail.id}`;
+    try {
+      await navigator.clipboard.writeText(`${detail.title} — ${url}`);
+      toast.success("Link copied to clipboard");
+    } catch {
+      toast(url);
+    }
+  };
+
+  const handleAddToPlaylist = async (playlistId: string) => {
+    if (!detail || !playlistId) return;
+    try {
+      await api.addPlaylistItem({
+        id: "",
+        playlist_id: playlistId,
+        item_type: mediaType === "tv" ? "series" : "movie",
+        external_id: String(detail.id),
+        title: detail.title,
+        poster_url: detail.poster_url,
+        sort_order: 0,
+        added_at: new Date().toISOString(),
+      });
+      toast.success("Added to playlist");
+    } catch (e) {
+      toast.error(String(e));
+    }
+  };
+
   const trailer = detail?.videos.find((v) => v.site === "YouTube" && v.video_type === "Trailer");
 
   return (
@@ -253,6 +285,27 @@ export function DetailModal({
                       >
                         Trailer
                       </GlassButton>
+                    )}
+                    <GlassButton onClick={handleShare}>Share</GlassButton>
+                    {playlists.length > 0 && (
+                      <select
+                        aria-label="Add to playlist"
+                        defaultValue=""
+                        onChange={(e) => {
+                          handleAddToPlaylist(e.target.value);
+                          e.currentTarget.value = "";
+                        }}
+                        className="h-10 rounded-full border border-white/15 bg-black/60 px-3 text-xs text-white"
+                      >
+                        <option value="" disabled>
+                          + Playlist
+                        </option>
+                        {playlists.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
                     )}
                   </div>
                 </div>

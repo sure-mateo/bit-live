@@ -24,6 +24,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
   const [playlistItems, setPlaylistItems] = useState<PlaylistItem[]>([]);
   const [newPlaylistName, setNewPlaylistName] = useState("");
   const [typeFilter, setTypeFilter] = useState<"all" | "movie" | "series" | "channel">("all");
+  const [libSearch, setLibSearch] = useState("");
 
   const loadAll = async () => {
     const [favs, wl, hist, pls] = await Promise.all([
@@ -99,12 +100,16 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
     toast.success("تم تصدير القائمة");
   };
 
-  const filteredFavorites =
-    typeFilter === "all" ? favorites : favorites.filter((i) => i.item_type === typeFilter);
-  const filteredWatchlist =
-    typeFilter === "all" ? watchlist : watchlist.filter((i) => i.item_type === typeFilter);
-  const filteredHistory =
-    typeFilter === "all" ? history : history.filter((i) => i.item_type === typeFilter);
+  const q = libSearch.trim().toLowerCase();
+  const filteredFavorites = favorites.filter(
+    (i) => (typeFilter === "all" || i.item_type === typeFilter) && (!q || i.title.toLowerCase().includes(q))
+  );
+  const filteredWatchlist = watchlist.filter(
+    (i) => (typeFilter === "all" || i.item_type === typeFilter) && (!q || i.title.toLowerCase().includes(q))
+  );
+  const filteredHistory = history.filter(
+    (i) => (typeFilter === "all" || i.item_type === typeFilter) && (!q || i.title.toLowerCase().includes(q))
+  );
 
   return (
     <div className="flex flex-col gap-5 pb-24">
@@ -124,21 +129,29 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
       </div>
 
       {tab !== "playlists" && (
-        <div className="flex flex-wrap gap-1.5">
-          {(["all", "movie", "series", "channel"] as const).map((tp) => (
-            <button
-              key={tp}
-              type="button"
-              onClick={() => setTypeFilter(tp)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                typeFilter === tp
-                  ? "bg-sky-500 text-white"
-                  : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
-              }`}
-            >
-              {tp === "all" ? t("all") : tp}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <GlassInput
+            className="w-full sm:w-64"
+            placeholder="Filter library..."
+            value={libSearch}
+            onValueChange={setLibSearch}
+          />
+          <div className="flex flex-wrap gap-1.5">
+            {(["all", "movie", "series", "channel"] as const).map((tp) => (
+              <button
+                key={tp}
+                type="button"
+                onClick={() => setTypeFilter(tp)}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  typeFilter === tp
+                    ? "bg-sky-500 text-white"
+                    : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
+                }`}
+              >
+                {tp === "all" ? t("all") : tp}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

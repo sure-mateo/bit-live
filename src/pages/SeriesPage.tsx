@@ -21,6 +21,8 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
   const [endpoint, setEndpoint] = useState("/tv/popular");
   const [genre, setGenre] = useState("");
   const [genres, setGenres] = useState<TmdbGenre[]>([]);
+  const [sortBy, setSortBy] = useState("");
+  const [origLang, setOrigLang] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [items, setItems] = useState<TmdbMediaSummary[]>([]);
@@ -35,14 +37,15 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
     let active = true;
     setLoading(true);
     setError(null);
-    const useDiscover = Boolean(genre);
+    const useDiscover = Boolean(genre || sortBy || origLang);
     api
       .tmdbList({
         endpoint: useDiscover ? "/discover/tv" : endpoint,
         mediaType: "tv",
         page,
         withGenres: genre || undefined,
-        sortBy: useDiscover ? "popularity.desc" : undefined,
+        withOriginalLanguage: origLang || undefined,
+        sortBy: useDiscover ? sortBy || "popularity.desc" : undefined,
       })
       .then((res) => {
         if (!active) return;
@@ -54,7 +57,7 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
     return () => {
       active = false;
     };
-  }, [endpoint, genre, page]);
+  }, [endpoint, genre, sortBy, origLang, page]);
 
   return (
     <div className="flex flex-col gap-5 pb-24">
@@ -87,6 +90,38 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
               {g.name}
             </option>
           ))}
+        </select>
+        <select
+          aria-label="Sort by"
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value);
+            setPage(1);
+          }}
+          className="h-10 rounded-xl border border-white/15 bg-slate-900/90 px-3 text-sm text-white"
+        >
+          <option value="">Default Order</option>
+          <option value="popularity.desc">Most Popular</option>
+          <option value="vote_average.desc">Highest Rated</option>
+          <option value="first_air_date.desc">Newest Air Date</option>
+        </select>
+        <select
+          aria-label="Original language"
+          value={origLang}
+          onChange={(e) => {
+            setOrigLang(e.target.value);
+            setPage(1);
+          }}
+          className="h-10 rounded-xl border border-white/15 bg-slate-900/90 px-3 text-sm text-white"
+        >
+          <option value="">All Languages</option>
+          <option value="en">English</option>
+          <option value="ar">Arabic</option>
+          <option value="ja">Japanese</option>
+          <option value="ko">Korean</option>
+          <option value="fr">French</option>
+          <option value="es">Spanish</option>
+          <option value="de">German</option>
         </select>
       </div>
 

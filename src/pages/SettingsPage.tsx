@@ -19,6 +19,8 @@ export function SettingsPage() {
   const [rdUser, setRdUser] = useState<DebridUser | null>(null);
   const [rdTorrents, setRdTorrents] = useState<{ id: string; filename: string; status: string; progress: number }[]>([]);
   const [rdMagnet, setRdMagnet] = useState("");
+  const [rdLink, setRdLink] = useState("");
+  const [discordAppId, setDiscordAppId] = useState(settings.discord_client_id ?? "");
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [repoSlug, setRepoSlug] = useState(settings.github_repo ?? "");
 
@@ -28,6 +30,7 @@ export function SettingsPage() {
     setProxyUrl(settings.network_proxy_url ?? "");
     setSyncUrl(settings.sync_server_url ?? "");
     setRepoSlug(settings.github_repo ?? "");
+    setDiscordAppId(settings.discord_client_id ?? "");
   }, [settings]);
 
   useEffect(() => {
@@ -191,16 +194,27 @@ export function SettingsPage() {
             </GlassButton>
           </Row>
           <Row label="Discord Rich Presence">
-            <GlassButton
-              size="sm"
-              material={settings.discord_enabled === "true" ? "tinted" : "clear"}
-              className={settings.discord_enabled === "true" ? "bg-indigo-500 text-white" : ""}
-              onClick={() =>
-                saveField("discord_enabled", settings.discord_enabled === "true" ? "false" : "true")
-              }
-            >
-              {settings.discord_enabled === "true" ? "ON" : "OFF"}
-            </GlassButton>
+            <div className="flex flex-wrap items-center gap-2">
+              <GlassInput
+                className="w-52"
+                placeholder="Discord App ID (optional)"
+                value={discordAppId}
+                onValueChange={setDiscordAppId}
+              />
+              <GlassButton size="sm" onClick={() => saveField("discord_client_id", discordAppId)}>
+                {t("save")}
+              </GlassButton>
+              <GlassButton
+                size="sm"
+                material={settings.discord_enabled === "true" ? "tinted" : "clear"}
+                className={settings.discord_enabled === "true" ? "bg-indigo-500 text-white" : ""}
+                onClick={() =>
+                  saveField("discord_enabled", settings.discord_enabled === "true" ? "false" : "true")
+                }
+              >
+                {settings.discord_enabled === "true" ? "ON" : "OFF"}
+              </GlassButton>
+            </div>
           </Row>
         </div>
       )}
@@ -231,6 +245,19 @@ export function SettingsPage() {
               }
             >
               {settings.player_auto_next === "false" ? "OFF" : "ON"}
+            </GlassButton>
+          </Row>
+          <Row label="Skip Intro Button (+85s / key S)">
+            <GlassButton
+              size="sm"
+              onClick={() =>
+                saveField(
+                  "player_skip_intro",
+                  settings.player_skip_intro === "true" ? "false" : "true"
+                )
+              }
+            >
+              {settings.player_skip_intro === "true" ? "ON" : "OFF"}
             </GlassButton>
           </Row>
         </div>
@@ -379,6 +406,30 @@ export function SettingsPage() {
                     Add Magnet
                   </GlassButton>
                 </div>
+                <div className="flex flex-wrap gap-2">
+                  <GlassInput
+                    className="flex-1 min-w-[200px]"
+                    placeholder="Paste host link to unrestrict..."
+                    value={rdLink}
+                    onValueChange={setRdLink}
+                  />
+                  <GlassButton
+                    size="sm"
+                    onClick={async () => {
+                      if (!rdLink.trim()) return;
+                      try {
+                        const res = await api.debridUnrestrict(rdLink.trim());
+                        await navigator.clipboard.writeText(res.download_url).catch(() => {});
+                        toast.success(`Unrestricted: ${res.filename} (URL copied)`);
+                        setRdLink("");
+                      } catch (e) {
+                        toast.error(String(e));
+                      }
+                    }}
+                  >
+                    Unrestrict
+                  </GlassButton>
+                </div>
                 {rdTorrents.length > 0 && (
                   <div className="grid gap-1.5">
                     {rdTorrents.slice(0, 6).map((tr) => (
@@ -415,7 +466,25 @@ export function SettingsPage() {
                   </p>
                   <p className="truncate text-white/50">{a.transport_url}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
+                  <GlassButton
+                    size="sm"
+                    onClick={async () => {
+                      await api.setAddonPriority(a.id, Math.max(0, a.priority - 1));
+                      setAddons(await api.listAddons());
+                    }}
+                  >
+                    ↑
+                  </GlassButton>
+                  <GlassButton
+                    size="sm"
+                    onClick={async () => {
+                      await api.setAddonPriority(a.id, a.priority + 1);
+                      setAddons(await api.listAddons());
+                    }}
+                  >
+                    ↓
+                  </GlassButton>
                   <GlassButton
                     size="sm"
                     onClick={async () => {

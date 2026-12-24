@@ -70,6 +70,7 @@ export const api = {
     sortBy?: string;
     withGenres?: string;
     year?: string;
+    withOriginalLanguage?: string;
   }) =>
     invoke<TmdbListResponse>("tmdb_list", {
       endpoint: params.endpoint,
@@ -78,6 +79,7 @@ export const api = {
       sortBy: params.sortBy ?? null,
       withGenres: params.withGenres ?? null,
       year: params.year ?? null,
+      withOriginalLanguage: params.withOriginalLanguage ?? null,
     }),
   tmdbGenres: (mediaType: "movie" | "tv") => invoke<TmdbGenre[]>("tmdb_genres", { mediaType }),
   tmdbDetail: (mediaType: "movie" | "tv", id: number) =>

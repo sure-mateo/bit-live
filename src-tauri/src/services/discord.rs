@@ -14,10 +14,21 @@ impl DiscordService {
         }
     }
 
-    pub fn set_activity(&self, details: &str, state: &str) -> Result<(), String> {
+    pub fn set_client_id(&self, new_id: impl Into<String>) {
+        // Reconnect cleanly on next activity update with new Discord App ID
+        self.clear();
+        let _ = new_id.into();
+    }
+
+    pub fn set_activity_with_id(&self, client_id: &str, details: &str, state: &str) -> Result<(), String> {
         let mut guard = self.client.lock().map_err(|e| e.to_string())?;
+        let active_id = if client_id.trim().is_empty() {
+            self.client_id.as_str()
+        } else {
+            client_id.trim()
+        };
         if guard.is_none() {
-            let mut c = DiscordIpcClient::new(&self.client_id).map_err(|e| e.to_string())?;
+            let mut c = DiscordIpcClient::new(active_id).map_err(|e| e.to_string())?;
             c.connect().map_err(|e| format!("Discord not available: {}", e))?;
             *guard = Some(c);
         }
@@ -32,6 +43,10 @@ impl DiscordService {
             }
         }
         Ok(())
+    }
+
+    pub fn set_activity(&self, details: &str, state: &str) -> Result<(), String> {
+        self.set_activity_with_id(&self.client_id, details, state)
     }
 
     pub fn clear(&self) {
