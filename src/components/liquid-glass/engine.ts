@@ -4095,10 +4095,19 @@ function createEngine(): GlassEngine | null {
 }
 
 let engine: GlassEngine | null | undefined
+let glassEngineDisabled = false
+
+/** Disable or enable the WebGL2 glass engine (used by Fast Glass / UI LITE mode for mobile & smooth 60 FPS). */
+export function setGlassEngineDisabled(disabled: boolean): void {
+  glassEngineDisabled = disabled
+  if (disabled) {
+    engine = null
+  }
+}
 
 /** The shared engine (created on first use, client only). `null` = no WebGL2: use the CSS look. */
 export function getGlassEngine(): GlassEngine | null {
-  if (typeof window === 'undefined') return null
+  if (typeof window === 'undefined' || glassEngineDisabled) return null
   if (engine === undefined) engine = createEngine()
   return engine
 }

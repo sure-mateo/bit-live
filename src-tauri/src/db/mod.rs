@@ -331,7 +331,7 @@ impl Database {
             ("language", "en"),
             ("region", "US"),
             ("theme", "dark"),
-            ("ui_lite", "false"),
+            ("ui_lite", "auto"),
             ("ui_lite_auto", "true"),
             ("show_arabic_channels", "false"),
             ("player_default_speed", "1"),

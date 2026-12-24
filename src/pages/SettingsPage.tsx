@@ -173,14 +173,17 @@ export function SettingsPage() {
             />
           </Row>
           <Row label={t("uiLite")}>
-            <GlassButton
-              size="md"
-              material={settings.ui_lite === "true" ? "tinted" : "clear"}
-              className={settings.ui_lite === "true" ? "bg-sky-500 text-white" : ""}
-              onClick={() => saveField("ui_lite", settings.ui_lite === "true" ? "false" : "true")}
-            >
-              {settings.ui_lite === "true" ? "ON" : "OFF"}
-            </GlassButton>
+            <GlassSelect
+              label=""
+              className="w-48"
+              value={settings.ui_lite ?? "auto"}
+              onValueChange={(v) => v && saveField("ui_lite", v)}
+              options={[
+                { value: "auto", label: "Auto (Fast on Mobile)" },
+                { value: "true", label: "Fast CSS Glass" },
+                { value: "false", label: "Full WebGL2 Glass" },
+              ]}
+            />
           </Row>
           <Row label={t("tvMode")}>
             <GlassButton

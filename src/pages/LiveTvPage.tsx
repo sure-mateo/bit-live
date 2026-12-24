@@ -24,6 +24,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
   const [epgUrl, setEpgUrl] = useState("");
   const [activeEpg, setActiveEpg] = useState<{ channel: Channel; programs: EpgProgram[] } | null>(null);
   const [showHidden, setShowHidden] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(36);
   const [busy, setBusy] = useState(false);
 
   const loadAll = async () => {
@@ -42,6 +43,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
   };
 
   useEffect(() => {
+    setVisibleCount(36);
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedGroup, search, showHidden]);
@@ -262,7 +264,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {channels.map((ch) => (
+          {channels.slice(0, visibleCount).map((ch) => (
             <div
               key={ch.id}
               className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 transition hover:border-sky-400/40 hover:bg-white/[0.08]"
@@ -316,6 +318,14 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {channels.length > visibleCount && (
+        <div className="flex justify-center pt-2">
+          <GlassButton size="md" onClick={() => setVisibleCount((c) => c + 36)}>
+            Load More ({channels.length - visibleCount} remaining)
+          </GlassButton>
         </div>
       )}
     </div>

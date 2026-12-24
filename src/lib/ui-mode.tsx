@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { GlassSurfaceProvider } from "@/components/liquid-glass";
+import { setGlassEngineDisabled } from "@/components/liquid-glass/engine";
 import { api } from "./tauri";
 import { dict, type Lang, type TranslationKey } from "./i18n";
 
@@ -19,15 +20,17 @@ const AppSettingsContext = createContext<AppSettingsContextValue | null>(null);
 
 function detectLowEndDevice(): boolean {
   if (typeof navigator === "undefined") return false;
+  const ua = (navigator.userAgent || "").toLowerCase();
+  const isMobile = /android|iphone|ipad|ipod|mobile/.test(ua);
   const cores = navigator.hardwareConcurrency || 4;
   const mem = (navigator as { deviceMemory?: number }).deviceMemory || 8;
-  return cores <= 2 || mem <= 2;
+  return isMobile || cores <= 4 || mem <= 4;
 }
 
 export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Record<string, string>>({
     language: "en",
-    ui_lite: "false",
+    ui_lite: "auto",
     ui_lite_auto: "true",
     tv_mode: "false",
     scrollbar_side: "right",
@@ -64,10 +67,14 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
   const isRtl = lang === "ar";
   const uiLite =
     settings.ui_lite === "true" ||
-    (settings.ui_lite_auto === "true" && detectLowEndDevice());
+    (settings.ui_lite !== "false" && detectLowEndDevice());
   const tvMode = settings.tv_mode === "true";
 
+  // Immediately gate WebGL2 glass engine so mobile / Fast Glass runs at native 60-120 FPS
+  setGlassEngineDisabled(uiLite);
+
   useEffect(() => {
+    setGlassEngineDisabled(uiLite);
     document.documentElement.lang = lang;
     document.documentElement.dir = isRtl ? "rtl" : "ltr";
     document.documentElement.dataset.uiLite = uiLite ? "true" : "false";
