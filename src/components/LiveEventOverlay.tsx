@@ -67,15 +67,6 @@ export function LiveEventOverlay({ event }: LiveEventOverlayProps) {
             }}
           />
 
-          <div className="absolute inset-x-0 top-[48px] flex justify-center overflow-hidden">
-            <img
-              src="/christmas-garland.png"
-              alt=""
-              draggable={false}
-              className="h-auto w-[108%] max-w-[1600px] min-w-[760px] object-cover object-top opacity-95 drop-shadow-[0_12px_24px_rgba(0,0,0,0.65)]"
-            />
-          </div>
-
           <div
             className="absolute inset-x-0 bottom-0 h-14 opacity-25"
             style={{

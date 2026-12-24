@@ -216,11 +216,27 @@ function BitLiveShell() {
             Live TV • Movies • Series
           </span>
         )}
+        {liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-full z-20 h-11 w-full opacity-95 drop-shadow-[0_5px_12px_rgba(0,0,0,0.55)] sm:h-12"
+            style={{
+              backgroundImage: "url('/christmas-garland.png')",
+              backgroundRepeat: "repeat-x",
+              backgroundPosition: "top center",
+              backgroundSize: "auto 100%",
+            }}
+          />
+        )}
       </header>
 
       {/* Optional Live Event Banner */}
       {liveEvent?.title && !dismissEvent && settings.live_events_enabled !== "false" && (
-        <div className="relative z-20 flex items-center justify-between gap-3 border-b border-sky-400/20 bg-sky-500/10 px-4 py-1.5 text-xs text-sky-100 sm:px-6 lg:px-8">
+        <div
+          className={`relative z-10 flex items-center justify-between gap-3 border-b border-sky-400/20 bg-sky-500/10 px-4 py-1.5 text-xs text-sky-100 sm:px-6 lg:px-8 ${
+            liveEvent.theme === "christmas" ? "mt-10 sm:mt-11" : ""
+          }`}
+        >
           <div className="truncate">
             <strong className="font-semibold text-white">{liveEvent.title}</strong>
             {liveEvent.message ? <span className="ms-2 text-sky-100/80">{liveEvent.message}</span> : null}
@@ -239,7 +255,11 @@ function BitLiveShell() {
       {/* Main scrollable container — scrollbar side follows Settings (RIGHT by default) */}
       <main
         dir={scrollbarDir}
-        className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 sm:px-6 lg:px-8"
+        className={`min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 ${
+          liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" && dismissEvent
+            ? "pt-12 sm:pt-14"
+            : "pt-5"
+        }`}
       >
         <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-[1440px]">
           <div className={tab === "home" ? "bit-tab-active block" : "hidden"}>
