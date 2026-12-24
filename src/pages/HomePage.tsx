@@ -71,7 +71,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
           {hero ? (
             <>
               <div className="flex items-center gap-2">
-                <GlassBadge>Featured</GlassBadge>
+                <GlassBadge>Top</GlassBadge>
                 {hero.release_date && (
                   <span className="text-xs font-medium text-white/75">
                     {hero.release_date.slice(0, 4)}

@@ -12,6 +12,7 @@ import {
   GoForward10SecIcon,
 } from "@hugeicons/core-free-icons";
 import { GlassButton, GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { api } from "@/lib/tauri";
 import type { PlayerSource } from "@/lib/types";
 
@@ -439,68 +440,65 @@ export function PlayerModal({
 
             {/* Speed */}
             {!source.isLive && (
-              <select
+              <GlassSelect
+                label=""
                 aria-label="Speed"
-                value={speed}
-                onChange={(e) => handleSpeed(Number(e.target.value))}
-                className="h-10 rounded-full border border-white/15 bg-black/60 px-3 text-xs text-white"
-              >
-                {[0.5, 0.75, 1, 1.25, 1.5, 2].map((s) => (
-                  <option key={s} value={s}>
-                    {s}x
-                  </option>
-                ))}
-              </select>
+                className="w-24"
+                value={String(speed)}
+                onValueChange={(v) => v && handleSpeed(Number(v))}
+                options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((s) => ({
+                  value: String(s),
+                  label: `${s}x`,
+                }))}
+              />
             )}
 
             {/* HLS Quality */}
             {levels.length > 0 && (
-              <select
+              <GlassSelect
+                label=""
                 aria-label="Quality"
-                value={activeLevel}
-                onChange={(e) => handleLevel(Number(e.target.value))}
-                className="h-10 rounded-full border border-white/15 bg-black/60 px-3 text-xs text-white"
-              >
-                <option value={-1}>Auto</option>
-                {levels.map((l) => (
-                  <option key={l.index} value={l.index}>
-                    {l.label}
-                  </option>
-                ))}
-              </select>
+                className="w-28"
+                value={String(activeLevel)}
+                onValueChange={(v) => v !== null && handleLevel(Number(v))}
+                options={[
+                  { value: "-1", label: "Auto" },
+                  ...levels.map((l) => ({ value: String(l.index), label: l.label })),
+                ]}
+              />
             )}
 
             {/* Audio Track */}
             {audioTracks.length > 1 && (
-              <select
+              <GlassSelect
+                label=""
                 aria-label="Audio"
-                value={activeAudio}
-                onChange={(e) => handleAudio(Number(e.target.value))}
-                className="h-10 rounded-full border border-white/15 bg-black/60 px-3 text-xs text-white"
-              >
-                {audioTracks.map((a) => (
-                  <option key={a.index} value={a.index}>
-                    {a.label}
-                  </option>
-                ))}
-              </select>
+                className="w-32"
+                value={String(activeAudio)}
+                onValueChange={(v) => v !== null && handleAudio(Number(v))}
+                options={audioTracks.map((a) => ({
+                  value: String(a.index),
+                  label: a.label,
+                }))}
+              />
             )}
 
             {/* Subtitles */}
             {(source.subtitles ?? []).length > 0 && (
-              <select
+              <GlassSelect
+                label=""
                 aria-label="Subtitles"
+                className="w-32"
                 value={activeSub}
-                onChange={(e) => handleSubChange(e.target.value)}
-                className="h-10 rounded-full border border-white/15 bg-black/60 px-3 text-xs text-white"
-              >
-                <option value="off">Sub: Off</option>
-                {(source.subtitles ?? []).map((s) => (
-                  <option key={s.url} value={s.label}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
+                onValueChange={(v) => v && handleSubChange(v)}
+                options={[
+                  { value: "off", label: "Sub: Off" },
+                  ...(source.subtitles ?? []).map((s) => ({
+                    value: s.label,
+                    label: s.label,
+                  })),
+                ]}
+              />
             )}
 
             <GlassButton size="md" onClick={togglePip}>

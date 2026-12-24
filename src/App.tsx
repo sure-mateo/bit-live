@@ -90,7 +90,7 @@ function BitLiveShell() {
 
       {/* Floating Liquid Glass Tab Bar */}
       <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3">
-        <div className="pointer-events-auto max-w-full overflow-x-auto">
+        <div className="pointer-events-auto max-w-full overflow-visible py-1">
           <GlassTabBar
             aria-label="Main Navigation"
             value={tab}

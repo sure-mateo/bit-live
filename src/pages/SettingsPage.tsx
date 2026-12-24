@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
 import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
@@ -136,31 +137,32 @@ export function SettingsPage() {
       {tab === "general" && (
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
           <Row label="Language / اللغة">
-            <select
+            <GlassSelect
+              label=""
+              className="w-48"
               value={settings.language ?? "en"}
-              onChange={(e) => saveField("language", e.target.value)}
-              className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-            >
-              <option value="ar">العربية (RTL)</option>
-              <option value="en">English (LTR)</option>
-            </select>
+              onValueChange={(v) => v && saveField("language", v)}
+              options={[
+                { value: "ar", label: "العربية (RTL)" },
+                { value: "en", label: "English (LTR)" },
+              ]}
+            />
           </Row>
           <Row label="Region / المنطقة">
-            <select
+            <GlassSelect
+              label=""
+              className="w-36"
               value={settings.region ?? "US"}
-              onChange={(e) => saveField("region", e.target.value)}
-              className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-            >
-              {["US", "SA", "AE", "EG", "GB", "DE", "FR", "JP"].map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => v && saveField("region", v)}
+              options={["US", "SA", "AE", "EG", "GB", "DE", "FR", "JP"].map((r) => ({
+                value: r,
+                label: r,
+              }))}
+            />
           </Row>
           <Row label={t("uiLite")}>
             <GlassButton
-              size="sm"
+              size="md"
               material={settings.ui_lite === "true" ? "tinted" : "clear"}
               className={settings.ui_lite === "true" ? "bg-sky-500 text-white" : ""}
               onClick={() => saveField("ui_lite", settings.ui_lite === "true" ? "false" : "true")}
@@ -170,7 +172,7 @@ export function SettingsPage() {
           </Row>
           <Row label={t("tvMode")}>
             <GlassButton
-              size="sm"
+              size="md"
               material={settings.tv_mode === "true" ? "tinted" : "clear"}
               className={settings.tv_mode === "true" ? "bg-sky-500 text-white" : ""}
               onClick={() => saveField("tv_mode", settings.tv_mode === "true" ? "false" : "true")}
@@ -180,7 +182,7 @@ export function SettingsPage() {
           </Row>
           <Row label={t("arabicChannels")}>
             <GlassButton
-              size="sm"
+              size="md"
               material={settings.show_arabic_channels === "true" ? "tinted" : "clear"}
               className={settings.show_arabic_channels === "true" ? "bg-sky-500 text-white" : ""}
               onClick={() =>
@@ -196,16 +198,17 @@ export function SettingsPage() {
           <Row label="Discord Rich Presence">
             <div className="flex flex-wrap items-center gap-2">
               <GlassInput
+                size="md"
                 className="w-52"
                 placeholder="Discord App ID (optional)"
                 value={discordAppId}
                 onValueChange={setDiscordAppId}
               />
-              <GlassButton size="sm" onClick={() => saveField("discord_client_id", discordAppId)}>
+              <GlassButton size="md" onClick={() => saveField("discord_client_id", discordAppId)}>
                 {t("save")}
               </GlassButton>
               <GlassButton
-                size="sm"
+                size="md"
                 material={settings.discord_enabled === "true" ? "tinted" : "clear"}
                 className={settings.discord_enabled === "true" ? "bg-indigo-500 text-white" : ""}
                 onClick={() =>
@@ -222,17 +225,16 @@ export function SettingsPage() {
       {tab === "player" && (
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
           <Row label="Default Speed">
-            <select
+            <GlassSelect
+              label=""
+              className="w-32"
               value={settings.player_default_speed ?? "1"}
-              onChange={(e) => saveField("player_default_speed", e.target.value)}
-              className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-            >
-              {["0.75", "1", "1.25", "1.5", "2"].map((s) => (
-                <option key={s} value={s}>
-                  {s}x
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => v && saveField("player_default_speed", v)}
+              options={["0.75", "1", "1.25", "1.5", "2"].map((s) => ({
+                value: s,
+                label: `${s}x`,
+              }))}
+            />
           </Row>
           <Row label="Auto Next Episode">
             <GlassButton
@@ -266,17 +268,16 @@ export function SettingsPage() {
       {tab === "network" && (
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
           <Row label="Timeout (seconds)">
-            <select
+            <GlassSelect
+              label=""
+              className="w-32"
               value={settings.network_timeout_secs ?? "20"}
-              onChange={(e) => saveField("network_timeout_secs", e.target.value)}
-              className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-            >
-              {["10", "20", "30", "60"].map((v) => (
-                <option key={v} value={v}>
-                  {v}s
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => v && saveField("network_timeout_secs", v)}
+              options={["10", "20", "30", "60"].map((v) => ({
+                value: v,
+                label: `${v}s`,
+              }))}
+            />
           </Row>
           <div className="flex flex-col gap-2">
             <label className="text-sm text-white/80">Proxy URL (HTTP / SOCKS5)</label>
@@ -306,18 +307,21 @@ export function SettingsPage() {
               <GlassButton material="tinted" className="bg-sky-500 text-white" onClick={handleExport}>
                 Export Data File (.json)
               </GlassButton>
-              <label className="inline-flex h-10 cursor-pointer items-center rounded-full border border-white/15 bg-white/10 px-4 text-sm font-medium text-white transition hover:bg-white/15">
+              <GlassButton
+                onClick={() => document.getElementById("bit-import-backup-input")?.click()}
+              >
                 Import Data File (.json)
-                <input
-                  type="file"
-                  accept="application/json"
-                  className="hidden"
-                  onChange={(e) => {
-                    handleImport(e.target.files?.[0] ?? null);
-                    e.currentTarget.value = "";
-                  }}
-                />
-              </label>
+              </GlassButton>
+              <input
+                id="bit-import-backup-input"
+                type="file"
+                accept="application/json"
+                className="hidden"
+                onChange={(e) => {
+                  handleImport(e.target.files?.[0] ?? null);
+                  e.currentTarget.value = "";
+                }}
+              />
             </div>
           </div>
 
@@ -350,16 +354,18 @@ export function SettingsPage() {
               </GlassButton>
             </div>
             <Row label="Conflict Strategy">
-              <select
+              <GlassSelect
+                label=""
+                className="w-44"
                 value={settings.sync_conflict_strategy ?? "newest"}
-                onChange={(e) => saveField("sync_conflict_strategy", e.target.value)}
-                className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-              >
-                <option value="newest">Newest wins</option>
-                <option value="local">Local wins</option>
-                <option value="cloud">Cloud wins</option>
-                <option value="merge">Merge</option>
-              </select>
+                onValueChange={(v) => v && saveField("sync_conflict_strategy", v)}
+                options={[
+                  { value: "newest", label: "Newest wins" },
+                  { value: "local", label: "Local wins" },
+                  { value: "cloud", label: "Cloud wins" },
+                  { value: "merge", label: "Merge" },
+                ]}
+              />
             </Row>
           </div>
         </div>
@@ -520,15 +526,17 @@ export function SettingsPage() {
           {/* Updates & Cache */}
           <div className="bit-panel flex flex-col gap-3 rounded-2xl p-5">
             <Row label="Update Channel">
-              <select
+              <GlassSelect
+                label=""
+                className="w-36"
                 value={settings.update_channel ?? "stable"}
-                onChange={(e) => saveField("update_channel", e.target.value)}
-                className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-              >
-                <option value="stable">Stable</option>
-                <option value="beta">Beta</option>
-                <option value="nightly">Nightly</option>
-              </select>
+                onValueChange={(v) => v && saveField("update_channel", v)}
+                options={[
+                  { value: "stable", label: "Stable" },
+                  { value: "beta", label: "Beta" },
+                  { value: "nightly", label: "Nightly" },
+                ]}
+              />
             </Row>
             <div className="flex flex-wrap gap-2">
               <GlassInput

@@ -136,20 +136,17 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
             value={libSearch}
             onValueChange={setLibSearch}
           />
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {(["all", "movie", "series", "channel"] as const).map((tp) => (
-              <button
+              <GlassButton
                 key={tp}
-                type="button"
+                size="sm"
+                material={typeFilter === tp ? "tinted" : "clear"}
+                className={typeFilter === tp ? "bg-sky-500 text-white" : ""}
                 onClick={() => setTypeFilter(tp)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
-                  typeFilter === tp
-                    ? "bg-sky-500 text-white"
-                    : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10"
-                }`}
               >
                 {tp === "all" ? t("all") : tp}
-              </button>
+              </GlassButton>
             ))}
           </div>
         </div>

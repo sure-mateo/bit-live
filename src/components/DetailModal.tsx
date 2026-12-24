@@ -9,6 +9,7 @@ import {
   StarIcon,
 } from "@hugeicons/core-free-icons";
 import { GlassButton, GlassBadge } from "@/components/liquid-glass";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { toast } from "@/components/liquid-glass/glass-toast";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
@@ -288,24 +289,15 @@ export function DetailModal({
                     )}
                     <GlassButton onClick={handleShare}>Share</GlassButton>
                     {playlists.length > 0 && (
-                      <select
+                      <GlassSelect
+                        label=""
                         aria-label="Add to playlist"
-                        defaultValue=""
-                        onChange={(e) => {
-                          handleAddToPlaylist(e.target.value);
-                          e.currentTarget.value = "";
-                        }}
-                        className="h-10 rounded-full border border-white/15 bg-black/60 px-3 text-xs text-white"
-                      >
-                        <option value="" disabled>
-                          + Playlist
-                        </option>
-                        {playlists.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name}
-                          </option>
-                        ))}
-                      </select>
+                        className="w-40"
+                        placeholder="+ Playlist"
+                        value={null}
+                        onValueChange={(v) => v && handleAddToPlaylist(v)}
+                        options={playlists.map((p) => ({ value: p.id, label: p.name }))}
+                      />
                     )}
                   </div>
                 </div>
@@ -360,17 +352,17 @@ export function DetailModal({
                 <section className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-base font-semibold text-white">{t("seasons")}</h3>
-                    <select
-                      value={selectedSeason}
-                      onChange={(e) => setSelectedSeason(Number(e.target.value))}
-                      className="h-9 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-                    >
-                      {detail.seasons.map((s) => (
-                        <option key={s.id} value={s.season_number}>
-                          {s.name} ({s.episode_count})
-                        </option>
-                      ))}
-                    </select>
+                    <GlassSelect
+                      label=""
+                      aria-label="Season"
+                      className="w-48"
+                      value={String(selectedSeason)}
+                      onValueChange={(v) => v && setSelectedSeason(Number(v))}
+                      options={detail.seasons.map((s) => ({
+                        value: String(s.season_number),
+                        label: `${s.name} (${s.episode_count})`,
+                      }))}
+                    />
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {episodes.map((ep) => (

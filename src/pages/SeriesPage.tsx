@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { GlassButton, GlassTabs } from "@/components/liquid-glass";
+import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { MediaCard } from "@/components/MediaCard";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
@@ -75,54 +76,57 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
         />
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <select
-          value={genre}
-          onChange={(e) => {
-            setGenre(e.target.value);
+      <div className="flex flex-wrap items-center gap-2.5">
+        <GlassSelect
+          label=""
+          aria-label="Genre"
+          className="w-44"
+          value={genre || "all"}
+          onValueChange={(v) => {
+            setGenre(!v || v === "all" ? "" : v);
             setPage(1);
           }}
-          className="h-10 rounded-xl border border-white/15 bg-slate-900/90 px-3 text-sm text-white"
-        >
-          <option value="">{t("all")}</option>
-          {genres.map((g) => (
-            <option key={g.id} value={String(g.id)}>
-              {g.name}
-            </option>
-          ))}
-        </select>
-        <select
+          options={[
+            { value: "all", label: t("all") },
+            ...genres.map((g) => ({ value: String(g.id), label: g.name })),
+          ]}
+        />
+        <GlassSelect
+          label=""
           aria-label="Sort by"
-          value={sortBy}
-          onChange={(e) => {
-            setSortBy(e.target.value);
+          className="w-48"
+          value={sortBy || "default"}
+          onValueChange={(v) => {
+            setSortBy(!v || v === "default" ? "" : v);
             setPage(1);
           }}
-          className="h-10 rounded-xl border border-white/15 bg-slate-900/90 px-3 text-sm text-white"
-        >
-          <option value="">Default Order</option>
-          <option value="popularity.desc">Most Popular</option>
-          <option value="vote_average.desc">Highest Rated</option>
-          <option value="first_air_date.desc">Newest Air Date</option>
-        </select>
-        <select
+          options={[
+            { value: "default", label: "Default Order" },
+            { value: "popularity.desc", label: "Most Popular" },
+            { value: "vote_average.desc", label: "Highest Rated" },
+            { value: "first_air_date.desc", label: "Newest Air Date" },
+          ]}
+        />
+        <GlassSelect
+          label=""
           aria-label="Original language"
-          value={origLang}
-          onChange={(e) => {
-            setOrigLang(e.target.value);
+          className="w-44"
+          value={origLang || "all"}
+          onValueChange={(v) => {
+            setOrigLang(!v || v === "all" ? "" : v);
             setPage(1);
           }}
-          className="h-10 rounded-xl border border-white/15 bg-slate-900/90 px-3 text-sm text-white"
-        >
-          <option value="">All Languages</option>
-          <option value="en">English</option>
-          <option value="ar">Arabic</option>
-          <option value="ja">Japanese</option>
-          <option value="ko">Korean</option>
-          <option value="fr">French</option>
-          <option value="es">Spanish</option>
-          <option value="de">German</option>
-        </select>
+          options={[
+            { value: "all", label: "All Languages" },
+            { value: "en", label: "English" },
+            { value: "ar", label: "Arabic" },
+            { value: "ja", label: "Japanese" },
+            { value: "ko", label: "Korean" },
+            { value: "fr", label: "French" },
+            { value: "es", label: "Spanish" },
+            { value: "de", label: "German" },
+          ]}
+        />
       </div>
 
       {error ? (
