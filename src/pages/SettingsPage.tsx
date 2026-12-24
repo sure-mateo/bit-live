@@ -296,51 +296,18 @@ export function SettingsPage() {
       )}
 
       {tab === "account" && (
-        <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
-          <h2 className="text-sm font-semibold text-white">BIT Live Sync</h2>
-          {syncStatus && (
-            <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-white/75">
-              <p className="font-semibold text-sky-300">Status: {syncStatus.state}</p>
-              <p className="mt-1">{syncStatus.message}</p>
-            </div>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <GlassInput
-              className="flex-1 min-w-[220px]"
-              placeholder="https://sync.example.com"
-              value={syncUrl}
-              onValueChange={setSyncUrl}
-            />
-            <GlassButton onClick={() => saveField("sync_server_url", syncUrl)}>
-              {t("save")}
-            </GlassButton>
-            <GlassButton
-              onClick={async () => {
-                const st = await api.triggerSync();
-                setSyncStatus(st);
-                toast(st.message);
-              }}
-            >
-              Sync Now
-            </GlassButton>
-          </div>
-          <Row label="Conflict Strategy">
-            <select
-              value={settings.sync_conflict_strategy ?? "newest"}
-              onChange={(e) => saveField("sync_conflict_strategy", e.target.value)}
-              className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
-            >
-              <option value="newest">Newest wins</option>
-              <option value="local">Local wins</option>
-              <option value="cloud">Cloud wins</option>
-              <option value="merge">Merge</option>
-            </select>
-          </Row>
-          <Row label="Backup / Restore JSON">
+        <div className="flex flex-col gap-4">
+          <div className="bit-panel flex flex-col gap-3 rounded-2xl p-5">
+            <h2 className="text-sm font-semibold text-white">Local Storage &amp; Device Transfer</h2>
+            <p className="text-xs leading-relaxed text-white/65">
+              All favorites, watch history, watchlist, progress, playlists, M3U sources, addons, and settings are stored locally on this device in SQLite. Export a single JSON backup file to move everything to another phone or computer.
+            </p>
             <div className="flex flex-wrap gap-2">
-              <GlassButton onClick={handleExport}>Export Backup</GlassButton>
+              <GlassButton material="tinted" className="bg-sky-500 text-white" onClick={handleExport}>
+                Export Data File (.json)
+              </GlassButton>
               <label className="inline-flex h-10 cursor-pointer items-center rounded-full border border-white/15 bg-white/10 px-4 text-sm font-medium text-white transition hover:bg-white/15">
-                Import Backup
+                Import Data File (.json)
                 <input
                   type="file"
                   accept="application/json"
@@ -352,7 +319,49 @@ export function SettingsPage() {
                 />
               </label>
             </div>
-          </Row>
+          </div>
+
+          <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
+            <h2 className="text-sm font-semibold text-white">Optional Cloud Sync Server</h2>
+            {syncStatus && (
+              <div className="rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-white/75">
+                <p className="font-semibold text-sky-300">Status: {syncStatus.state}</p>
+                <p className="mt-1">{syncStatus.message}</p>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <GlassInput
+                className="flex-1 min-w-[220px]"
+                placeholder="https://sync.example.com (optional)"
+                value={syncUrl}
+                onValueChange={setSyncUrl}
+              />
+              <GlassButton onClick={() => saveField("sync_server_url", syncUrl)}>
+                {t("save")}
+              </GlassButton>
+              <GlassButton
+                onClick={async () => {
+                  const st = await api.triggerSync();
+                  setSyncStatus(st);
+                  toast(st.message);
+                }}
+              >
+                Sync Now
+              </GlassButton>
+            </div>
+            <Row label="Conflict Strategy">
+              <select
+                value={settings.sync_conflict_strategy ?? "newest"}
+                onChange={(e) => saveField("sync_conflict_strategy", e.target.value)}
+                className="h-10 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
+              >
+                <option value="newest">Newest wins</option>
+                <option value="local">Local wins</option>
+                <option value="cloud">Cloud wins</option>
+                <option value="merge">Merge</option>
+              </select>
+            </Row>
+          </div>
         </div>
       )}
 

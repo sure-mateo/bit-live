@@ -1,3 +1,4 @@
+pub mod cinemeta;
 pub mod debrid;
 pub mod discord;
 pub mod iptv;

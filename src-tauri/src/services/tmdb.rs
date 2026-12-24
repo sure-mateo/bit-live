@@ -255,6 +255,13 @@ pub async fn fetch_list(
     page: i64,
     extra: &[(&str, String)],
 ) -> AppResult<TmdbListResponse> {
+    if get_api_key(db).is_err() {
+        let genre_id = extra
+            .iter()
+            .find(|(k, _)| *k == "with_genres")
+            .map(|(_, v)| v.as_str());
+        return crate::services::cinemeta::fetch_list(db, endpoint, default_type, page, genre_id).await;
+    }
     let mut query = vec![("page", page.max(1).to_string())];
     query.extend_from_slice(extra);
     let val = tmdb_get(db, endpoint, &query, 900).await?;
@@ -276,6 +283,9 @@ pub async fn fetch_list(
 }
 
 pub async fn fetch_genres(db: &Database, media_type: &str) -> AppResult<Vec<TmdbGenre>> {
+    if get_api_key(db).is_err() {
+        return Ok(crate::services::cinemeta::default_genres(media_type));
+    }
     let path = if media_type == "tv" {
         "/genre/tv/list"
     } else {
@@ -300,6 +310,9 @@ pub async fn fetch_genres(db: &Database, media_type: &str) -> AppResult<Vec<Tmdb
 }
 
 pub async fn fetch_detail(db: &Database, media_type: &str, id: i64) -> AppResult<TmdbDetail> {
+    if get_api_key(db).is_err() {
+        return crate::services::cinemeta::fetch_detail(db, media_type, id).await;
+    }
     let path = if media_type == "tv" {
         format!("/tv/{}", id)
     } else {
@@ -485,6 +498,9 @@ pub async fn fetch_detail(db: &Database, media_type: &str, id: i64) -> AppResult
 }
 
 pub async fn fetch_season(db: &Database, tv_id: i64, season_number: i64) -> AppResult<Vec<TmdbEpisode>> {
+    if get_api_key(db).is_err() {
+        return crate::services::cinemeta::fetch_season(db, tv_id, season_number).await;
+    }
     let path = format!("/tv/{}/season/{}", tv_id, season_number);
     let val = tmdb_get(db, &path, &[], 1800).await?;
     let eps = val
@@ -512,6 +528,9 @@ pub async fn fetch_season(db: &Database, tv_id: i64, season_number: i64) -> AppR
 }
 
 pub async fn search_multi(db: &Database, query: &str, page: i64) -> AppResult<TmdbListResponse> {
+    if get_api_key(db).is_err() {
+        return crate::services::cinemeta::search_multi(db, query, page).await;
+    }
     let trimmed = query.trim();
     if trimmed.is_empty() {
         return Ok(TmdbListResponse {

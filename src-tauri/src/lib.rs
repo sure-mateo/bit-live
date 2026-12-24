@@ -19,11 +19,27 @@ pub fn run() {
                 .app_data_dir()
                 .expect("failed to resolve app data directory");
             let db_path = app_data.join("bit_live.db");
-            let database = Database::open(&db_path).expect("failed to initialize SQLite database");
-            let discord = DiscordService::new("1234567890123456789");
+            let database = Arc::new(Database::open(&db_path).expect("failed to initialize SQLite database"));
+            let discord = DiscordService::new("1585678921993822210");
+
+            // Auto-load default iptv-org playlist on first launch in the background
+            let db_for_boot = Arc::clone(&database);
+            tauri::async_runtime::spawn(async move {
+                if let Ok(existing) = db_for_boot.query_channels(None, None, None, true, true, 1) {
+                    if existing.is_empty() {
+                        let _ = services::iptv::refresh_m3u_source(
+                            &db_for_boot,
+                            "iptv-org-default",
+                            "IPTV-org Global",
+                            "https://iptv-org.github.io/iptv/index.m3u",
+                        )
+                        .await;
+                    }
+                }
+            });
 
             app.manage(AppState {
-                db: Arc::new(database),
+                db: database,
                 discord: Arc::new(discord),
             });
             Ok(())

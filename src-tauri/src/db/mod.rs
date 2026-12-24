@@ -339,7 +339,8 @@ impl Database {
             ("player_auto_next", "true"),
             ("network_timeout_secs", "20"),
             ("update_channel", "stable"),
-            ("discord_enabled", "false"),
+            ("discord_enabled", "true"),
+            ("discord_client_id", "1585678921993822210"),
             ("sync_enabled", "false"),
             ("sync_conflict_strategy", "newest"),
         ];
@@ -350,6 +351,11 @@ impl Database {
                 params![k, v, now],
             )?;
         }
+        // Seed official iptv-org playlist so Live TV works out of the box (Arabic stays hidden unless toggled in Settings)
+        conn.execute(
+            "INSERT OR IGNORE INTO m3u_sources (id, name, url, enabled) VALUES (?1, ?2, ?3, 1)",
+            params!["iptv-org-default", "IPTV-org Global", "https://iptv-org.github.io/iptv/index.m3u"],
+        )?;
         Ok(())
     }
 
