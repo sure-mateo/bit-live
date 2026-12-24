@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg-base: #05070d;
+  --bg-elevated: rgba(15, 23, 42, 0.72);
+  --bg-panel: rgba(255, 255, 255, 0.055);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --tab-bar-accent: #38bdf8;
+  --glass-tint: rgba(18, 24, 38, 0.55);
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--bg-base);
+  color: #f8fafc;
+  font-family: "Segoe UI", "IBM Plex Sans Arabic", "Tajawal", system-ui, -apple-system, sans-serif;
+}
+
+/* Rich atmospheric backdrop so clear Liquid Glass has real depth to refract */
+.bit-canvas {
+  background:
+    radial-gradient(60% 45% at 15% 12%, rgba(14, 165, 233, 0.22) 0%, transparent 65%),
+    radial-gradient(50% 40% at 85% 18%, rgba(99, 102, 241, 0.20) 0%, transparent 65%),
+    radial-gradient(55% 45% at 50% 95%, rgba(16, 185, 129, 0.12) 0%, transparent 70%),
+    linear-gradient(180deg, #070b14 0%, #05070d 55%, #04050a 100%);
+}
+
+/* Scrollbar styling */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* TV / DPAD focus ring */
+:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+[data-tv-mode="true"] button:focus-visible,
+[data-tv-mode="true"] [tabindex="0"]:focus-visible {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.75), 0 10px 30px rgba(0, 0, 0, 0.55);
+  z-index: 10;
+}
+
+/* UI LITE performance mode — keeps same layout, navigation & identity, reduces heavy GPU work */
+[data-ui-lite="true"] .bit-canvas {
+  background: linear-gradient(180deg, #090e1a 0%, #05070d 100%);
+}
+
+[data-ui-lite="true"] canvas {
+  opacity: 0.25;
+}
+
+[data-ui-lite="true"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  animation-duration: 0.08s !important;
+  transition-duration: 0.1s !important;
+}
+
+[data-ui-lite="true"] .bit-panel {
+  background-color: rgba(15, 23, 42, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+.bit-panel {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border-subtle);
+}

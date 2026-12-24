@@ -1,0 +1,28 @@
+[package]
+name = "bit-live"
+version = "0.1.0"
+description = "BIT LIVE — Integrated Live TV, Movies, Series, Library, Addons & Media Player"
+authors = ["BIT LIVE"]
+edition = "2021"
+
+[lib]
+name = "bit_live_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "fs"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "gzip", "socks"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+quick-xml = "0.37"
+thiserror = "2"
+urlencoding = "2"
+discord-rich-presence = "0.2"

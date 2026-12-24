@@ -1,0 +1,403 @@
+import { useEffect, useState } from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { HugeiconsIcon } from "@hugeicons/react";
+import {
+  Bookmark01Icon,
+  Cancel01Icon,
+  FavouriteIcon,
+  PlayIcon,
+  StarIcon,
+} from "@hugeicons/core-free-icons";
+import { GlassButton, GlassBadge } from "@/components/liquid-glass";
+import { toast } from "@/components/liquid-glass/glass-toast";
+import { api } from "@/lib/tauri";
+import { useAppSettings } from "@/lib/ui-mode";
+import type {
+  PlayerSource,
+  StremioStream,
+  TmdbDetail,
+  TmdbEpisode,
+  TmdbMediaSummary,
+} from "@/lib/types";
+import { MediaCard } from "./MediaCard";
+
+interface DetailModalProps {
+  mediaType: "movie" | "tv";
+  id: number;
+  onClose: () => void;
+  onSelectMedia: (mediaType: "movie" | "tv", id: number) => void;
+  onPlay: (source: PlayerSource) => void;
+}
+
+export function DetailModal({
+  mediaType,
+  id,
+  onClose,
+  onSelectMedia,
+  onPlay,
+}: DetailModalProps) {
+  const { t } = useAppSettings();
+  const [detail, setDetail] = useState<TmdbDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedSeason, setSelectedSeason] = useState<number>(1);
+  const [episodes, setEpisodes] = useState<TmdbEpisode[]>([]);
+  const [streams, setStreams] = useState<StremioStream[]>([]);
+  const [loadingStreams, setLoadingStreams] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError(null);
+    setStreams([]);
+    api
+      .tmdbDetail(mediaType, id)
+      .then((d) => {
+        if (!active) return;
+        setDetail(d);
+        if (mediaType === "tv" && d.seasons.length > 0) {
+          const first = d.seasons.find((s) => s.season_number > 0) ?? d.seasons[0];
+          setSelectedSeason(first.season_number);
+        }
+      })
+      .catch((e) => active && setError(String(e)))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [mediaType, id]);
+
+  useEffect(() => {
+    if (mediaType !== "tv" || !detail) return;
+    api
+      .tmdbSeason(id, selectedSeason)
+      .then(setEpisodes)
+      .catch(() => setEpisodes([]));
+  }, [mediaType, id, detail, selectedSeason]);
+
+  const toLibraryItem = (d: TmdbDetail) => ({
+    id: "",
+    item_type: d.media_type === "tv" ? ("series" as const) : ("movie" as const),
+    external_id: String(d.id),
+    title: d.title,
+    poster_url: d.poster_url,
+    backdrop_url: d.backdrop_url,
+    subtitle: d.tagline,
+    rating: d.rating,
+    year: d.release_date?.slice(0, 4) ?? null,
+    priority: 0,
+    added_at: new Date().toISOString(),
+  });
+
+  const handleFavorite = async () => {
+    if (!detail) return;
+    const added = await api.toggleFavorite(toLibraryItem(detail));
+    toast.success(added ? "أُضيف إلى المفضلة" : "أُزيل من المفضلة");
+  };
+
+  const handleWatchlist = async () => {
+    if (!detail) return;
+    const added = await api.toggleWatchlist(toLibraryItem(detail));
+    toast.success(added ? "أُضيف إلى قائمة المتابعة" : "أُزيل من قائمة المتابعة");
+  };
+
+  const handleLoadStreams = async (season?: number, episode?: number) => {
+    if (!detail?.imdb_id) {
+      toast("لا يتوفر معرّف IMDb لجلب مصادر Stremio");
+      return;
+    }
+    setLoadingStreams(true);
+    try {
+      const contentType = mediaType === "tv" ? "series" : "movie";
+      const stremioId =
+        mediaType === "tv" && season && episode
+          ? `${detail.imdb_id}:${season}:${episode}`
+          : detail.imdb_id;
+      const list = await api.addonStreams(contentType, stremioId);
+      setStreams(list);
+      if (list.length === 0) toast("لم تعثر الإضافات المفعلة على مصادر تشغيل");
+    } catch (e) {
+      toast.error(String(e));
+    } finally {
+      setLoadingStreams(false);
+    }
+  };
+
+  const playStream = async (stream: StremioStream, ep?: TmdbEpisode) => {
+    if (!detail) return;
+    if (stream.url) {
+      let subs: { label: string; lang: string; url: string }[] = [];
+      if (detail.imdb_id) {
+        try {
+          const contentType = mediaType === "tv" ? "series" : "movie";
+          const stremioId = ep
+            ? `${detail.imdb_id}:${ep.season_number}:${ep.episode_number}`
+            : detail.imdb_id;
+          const fetched = await api.addonSubtitles(contentType, stremioId);
+          subs = fetched.map((s) => ({ label: s.lang, lang: s.lang, url: s.url }));
+        } catch {
+          // Optional
+        }
+      }
+      onPlay({
+        key: ep
+          ? `series:${detail.id}:s${ep.season_number}:e${ep.episode_number}`
+          : `movie:${detail.id}`,
+        itemType: mediaType === "tv" ? "series" : "movie",
+        externalId: String(detail.id),
+        title: ep ? `${detail.title} — S${ep.season_number}E${ep.episode_number}` : detail.title,
+        subtitle: ep?.name || detail.tagline || undefined,
+        url: stream.url,
+        posterUrl: detail.poster_url,
+        season: ep?.season_number,
+        episode: ep?.episode_number,
+        subtitles: subs,
+      });
+    } else if (stream.external_url) {
+      openUrl(stream.external_url).catch(() => {});
+    } else if (stream.info_hash) {
+      const magnet = `magnet:?xt=urn:btih:${stream.info_hash}&dn=${encodeURIComponent(detail.title)}`;
+      toast("جاري إرسال الرابط إلى Real-Debrid...");
+      try {
+        const torrentId = await api.debridAddMagnet(magnet);
+        toast.success(`أُضيف إلى Real-Debrid (المعرف: ${torrentId})`);
+      } catch (e) {
+        toast.error(String(e));
+      }
+    }
+  };
+
+  const trailer = detail?.videos.find((v) => v.site === "YouTube" && v.video_type === "Trailer");
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
+      <div className="relative flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0a101d] shadow-2xl">
+        <div className="absolute end-4 top-4 z-20">
+          <GlassButton aria-label="Close" className="w-10 !px-0" onClick={onClose}>
+            <HugeiconsIcon icon={Cancel01Icon} />
+          </GlassButton>
+        </div>
+
+        {loading ? (
+          <div className="flex h-96 items-center justify-center text-white/60">{t("loading")}</div>
+        ) : error || !detail ? (
+          <div className="flex h-96 flex-col items-center justify-center gap-3 p-6 text-center text-rose-300">
+            <p>{error || t("noData")}</p>
+            <GlassButton onClick={onClose}>{t("close")}</GlassButton>
+          </div>
+        ) : (
+          <div className="overflow-y-auto">
+            {/* Hero */}
+            <div className="relative min-h-[300px] overflow-hidden">
+              {detail.backdrop_url && (
+                <img
+                  src={detail.backdrop_url}
+                  alt={detail.title}
+                  className="absolute inset-0 h-full w-full object-cover opacity-50"
+                />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0a101d] via-[#0a101d]/65 to-transparent" />
+              <div className="relative z-10 flex flex-col gap-6 p-6 sm:flex-row sm:items-end">
+                {detail.poster_url && (
+                  <img
+                    src={detail.poster_url}
+                    alt={detail.title}
+                    className="h-56 w-36 shrink-0 rounded-2xl border border-white/15 object-cover shadow-xl"
+                  />
+                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <GlassBadge>{mediaType === "tv" ? "TV" : "Movie"}</GlassBadge>
+                    {detail.release_date && (
+                      <span className="text-xs text-white/70">{detail.release_date.slice(0, 4)}</span>
+                    )}
+                    {detail.runtime ? (
+                      <span className="text-xs text-white/70">{detail.runtime} min</span>
+                    ) : null}
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+                      <HugeiconsIcon icon={StarIcon} size={13} />
+                      {detail.rating.toFixed(1)}
+                    </span>
+                  </div>
+                  <h1 className="text-2xl font-bold text-white sm:text-3xl">{detail.title}</h1>
+                  {detail.tagline && <p className="text-sm text-sky-300/90">{detail.tagline}</p>}
+                  <p className="max-w-2xl text-sm leading-relaxed text-white/80">
+                    {detail.overview || t("noData")}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <GlassButton
+                      material="tinted"
+                      className="bg-sky-500 text-white"
+                      icon={<HugeiconsIcon icon={PlayIcon} />}
+                      onClick={() => handleLoadStreams()}
+                    >
+                      {loadingStreams ? t("loading") : t("streams")}
+                    </GlassButton>
+                    <GlassButton
+                      icon={<HugeiconsIcon icon={FavouriteIcon} />}
+                      onClick={handleFavorite}
+                    >
+                      {t("favorite")}
+                    </GlassButton>
+                    <GlassButton
+                      icon={<HugeiconsIcon icon={Bookmark01Icon} />}
+                      onClick={handleWatchlist}
+                    >
+                      {t("watchlist")}
+                    </GlassButton>
+                    {trailer && (
+                      <GlassButton
+                        onClick={() =>
+                          openUrl(`https://www.youtube.com/watch?v=${trailer.key}`).catch(() => {})
+                        }
+                      >
+                        Trailer
+                      </GlassButton>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-6 p-6">
+              {/* Genres & Providers */}
+              <div className="flex flex-wrap gap-2">
+                {detail.genres.map((g) => (
+                  <span
+                    key={g.id}
+                    className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/80"
+                  >
+                    {g.name}
+                  </span>
+                ))}
+                {detail.watch_providers.map((p) => (
+                  <span
+                    key={p}
+                    className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300"
+                  >
+                    {p}
+                  </span>
+                ))}
+              </div>
+
+              {/* Streams from Stremio Addons */}
+              {streams.length > 0 && (
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-base font-semibold text-white">{t("streams")}</h3>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {streams.map((s, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => playStream(s)}
+                        className="flex flex-col items-start gap-1 rounded-xl border border-white/10 bg-white/5 p-3 text-start hover:border-sky-400/50 hover:bg-white/10"
+                      >
+                        <span className="text-xs font-semibold text-sky-300">{s.addon_name}</span>
+                        <span className="line-clamp-2 text-sm text-white">
+                          {s.name || s.title || s.url || s.info_hash}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Seasons & Episodes */}
+              {mediaType === "tv" && detail.seasons.length > 0 && (
+                <section className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-base font-semibold text-white">{t("seasons")}</h3>
+                    <select
+                      value={selectedSeason}
+                      onChange={(e) => setSelectedSeason(Number(e.target.value))}
+                      className="h-9 rounded-xl border border-white/15 bg-slate-900 px-3 text-sm text-white"
+                    >
+                      {detail.seasons.map((s) => (
+                        <option key={s.id} value={s.season_number}>
+                          {s.name} ({s.episode_count})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {episodes.map((ep) => (
+                      <button
+                        key={ep.id}
+                        type="button"
+                        onClick={() => handleLoadStreams(ep.season_number, ep.episode_number)}
+                        className="flex gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-start transition hover:border-sky-400/40 hover:bg-white/[0.08]"
+                      >
+                        {ep.still_url ? (
+                          <img
+                            src={ep.still_url}
+                            alt={ep.name}
+                            loading="lazy"
+                            className="h-16 w-28 shrink-0 rounded-lg object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-16 w-28 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-xs text-white/40">
+                            E{ep.episode_number}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-white">
+                            {ep.episode_number}. {ep.name}
+                          </p>
+                          <p className="line-clamp-2 text-xs text-white/60">{ep.overview}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Cast */}
+              {detail.cast.length > 0 && (
+                <section className="flex flex-col gap-3">
+                  <h3 className="text-base font-semibold text-white">{t("cast")}</h3>
+                  <div className="flex gap-3 overflow-x-auto pb-2">
+                    {detail.cast.map((c) => (
+                      <div key={c.id} className="w-24 shrink-0 text-center">
+                        <div className="mx-auto h-20 w-20 overflow-hidden rounded-full border border-white/10 bg-slate-800">
+                          {c.profile_url && (
+                            <img
+                              src={c.profile_url}
+                              alt={c.name}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <p className="mt-1.5 truncate text-xs font-medium text-white">{c.name}</p>
+                        <p className="truncate text-[11px] text-white/50">{c.character}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              {/* Similar / Recommendations */}
+              {detail.recommendations.length > 0 && (
+                <section className="flex flex-col gap-3">
+                  <h3 className="text-base font-semibold text-white">{t("recommendations")}</h3>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
+                    {detail.recommendations.slice(0, 6).map((item: TmdbMediaSummary) => (
+                      <MediaCard
+                        key={item.id}
+                        title={item.title}
+                        imageUrl={item.poster_url}
+                        rating={item.rating}
+                        year={item.release_date?.slice(0, 4)}
+                        onClick={() => onSelectMedia(item.media_type, item.id)}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

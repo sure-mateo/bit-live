@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+dist-ssr/
+src-tauri/target/
+
+# Local / editor
+.vscode/
+.idea/
+*.local
+.env
+.env.*
+*.log
+desktop.ini
+Thumbs.db
+.DS_Store
+
+# SQLite local DBs / backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
