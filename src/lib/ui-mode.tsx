@@ -30,6 +30,8 @@ export function AppSettingsProvider({ children }: { children: ReactNode }) {
     ui_lite: "false",
     ui_lite_auto: "true",
     tv_mode: "false",
+    scrollbar_side: "right",
+    github_repo: "sure-mateo/bit-live",
     show_arabic_channels: "false",
   });
   const [loaded, setLoaded] = useState(false);

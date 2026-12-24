@@ -74,7 +74,7 @@ const matched = (text: string, query: string) => {
 }
 
 export function GlassSelect({ label, options, value, defaultValue, onValueChange, placeholder, search, empty = 'No results', disabled, name, tempo, surface, className = '' }: GlassSelectProps) {
-  const popup = useGlassPopup({ matchWidth: true, tempo, surface })
+  const popup = useGlassPopup({ matchWidth: true, tempo, surface: surface ?? 'frosted' })
   const controlled = value !== undefined ? { value } : {}
   const initial = defaultValue !== undefined ? { defaultValue } : {}
 
@@ -145,7 +145,7 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
         {label ? <SelectLabel className="text-sm font-medium text-neutral-900 dark:text-white">{label}</SelectLabel> : null}
         <SelectTrigger
           data-glass-host=""
-          className="flex h-12 w-full cursor-pointer items-center justify-between rounded-full border border-black/10 bg-white/60 pr-4 pl-5 text-[15px] font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+          className="flex h-11 w-full cursor-pointer items-center justify-between rounded-full border border-white/15 bg-slate-900/65 pr-4 pl-5 text-sm font-medium text-white outline-none select-none transition hover:border-white/25 hover:bg-slate-800/75 focus-visible:ring-2 focus-visible:ring-sky-400 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <GlassPopupAnchor popup={popup} />
           <SelectValue />
@@ -157,8 +157,8 @@ export function GlassSelect({ label, options, value, defaultValue, onValueChange
       <SelectContent
         data-glass-popup=""
         data-glass-skip=""
-        sideOffset={12}
-        className="rounded-3xl p-1.5 text-[15px] text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900"
+        sideOffset={10}
+        className="rounded-3xl border border-white/15 bg-[#0c1424]/95 p-1.5 text-sm text-white shadow-2xl outline-none backdrop-blur-xl"
       >
         <GlassPopupSurface popup={popup} />
         {search ? (

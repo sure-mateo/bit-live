@@ -107,7 +107,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
                 <img
                   src="/logo.png"
                   alt="BIT LIVE"
-                  className="h-12 w-12 object-contain brightness-0 invert drop-shadow-[0_0_12px_rgba(56,189,248,0.5)]"
+                  className="h-10 w-auto object-contain drop-shadow-[0_0_12px_rgba(56,189,248,0.5)]"
                 />
                 <GlassBadge>BIT</GlassBadge>
                 <span className="text-xs text-white/60">Free Catalog • Live TV • Liquid Glass</span>

@@ -341,6 +341,8 @@ impl Database {
             ("update_channel", "stable"),
             ("discord_enabled", "true"),
             ("discord_client_id", "1585678921993822210"),
+            ("scrollbar_side", "right"),
+            ("github_repo", "sure-mateo/bit-live"),
             ("sync_enabled", "false"),
             ("sync_conflict_strategy", "newest"),
         ];

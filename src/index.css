@@ -21,7 +21,13 @@ body,
   overflow: hidden;
   background-color: var(--bg-base);
   color: #f8fafc;
-  font-family: "Segoe UI", "IBM Plex Sans Arabic", "Tajawal", system-ui, -apple-system, sans-serif;
+  font-family: "Inter", "Plus Jakarta Sans", "IBM Plex Sans Arabic", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.bit-wordmark {
+  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.14em;
+  font-weight: 700;
 }
 
 /* Rich atmospheric backdrop so clear Liquid Glass has real depth to refract */

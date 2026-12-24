@@ -11,7 +11,7 @@ import {
   GoBackward10SecIcon,
   GoForward10SecIcon,
 } from "@hugeicons/core-free-icons";
-import { GlassButton, GlassButtonGroup, GlassButtonGroupItem } from "@/components/liquid-glass";
+import { GlassButton } from "@/components/liquid-glass";
 import { GlassSelect } from "@/components/liquid-glass/glass-select";
 import { api } from "@/lib/tauri";
 import type { PlayerSource } from "@/lib/types";
@@ -377,24 +377,30 @@ export function PlayerModal({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <GlassButtonGroup aria-label="Transport" size="md">
-            <GlassButtonGroupItem aria-label="Back 30s" onClick={() => seekBy(-30)}>
-              <span className="text-xs font-semibold">-30s</span>
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem aria-label="Back 10s" onClick={() => seekBy(-10)}>
+        <div className="flex flex-wrap items-center justify-between gap-2" dir="ltr">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 p-1.5 backdrop-blur-md">
+            <GlassButton size="sm" aria-label="Back 30s" onClick={() => seekBy(-30)}>
+              <span className="text-xs font-semibold tabular-nums">-30s</span>
+            </GlassButton>
+            <GlassButton size="sm" aria-label="Back 10s" className="w-9 !px-0" onClick={() => seekBy(-10)}>
               <HugeiconsIcon icon={GoBackward10SecIcon} />
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem aria-label={playing ? "Pause" : "Play"} onClick={togglePlay}>
+            </GlassButton>
+            <GlassButton
+              size="sm"
+              material="tinted"
+              className="w-10 !px-0 bg-sky-500 text-white"
+              aria-label={playing ? "Pause" : "Play"}
+              onClick={togglePlay}
+            >
               <HugeiconsIcon icon={playing ? PauseIcon : PlayIcon} />
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem aria-label="Forward 10s" onClick={() => seekBy(10)}>
+            </GlassButton>
+            <GlassButton size="sm" aria-label="Forward 10s" className="w-9 !px-0" onClick={() => seekBy(10)}>
               <HugeiconsIcon icon={GoForward10SecIcon} />
-            </GlassButtonGroupItem>
-            <GlassButtonGroupItem aria-label="Forward 30s" onClick={() => seekBy(30)}>
-              <span className="text-xs font-semibold">+30s</span>
-            </GlassButtonGroupItem>
-          </GlassButtonGroup>
+            </GlassButton>
+            <GlassButton size="sm" aria-label="Forward 30s" onClick={() => seekBy(30)}>
+              <span className="text-xs font-semibold tabular-nums">+30s</span>
+            </GlassButton>
+          </div>
           {skipIntro && !source.isLive && (
             <GlassButton size="md" onClick={() => seekBy(85)}>
               Skip Intro (+85s)

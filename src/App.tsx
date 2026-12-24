@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Bookmark01Icon,
@@ -9,6 +10,7 @@ import {
   Settings02Icon,
   Tv01Icon,
 } from "@hugeicons/core-free-icons";
+import { GlassButton } from "@/components/liquid-glass";
 import { GlassTabBar } from "@/components/liquid-glass/glass-tab-bar";
 import { GlassToaster } from "@/components/liquid-glass/glass-toast";
 import { DetailModal } from "@/components/DetailModal";
@@ -20,14 +22,45 @@ import { SeriesPage } from "@/pages/SeriesPage";
 import { LibraryPage } from "@/pages/LibraryPage";
 import { SearchPage } from "@/pages/SearchPage";
 import { SettingsPage } from "@/pages/SettingsPage";
+import { api } from "@/lib/tauri";
 import { AppSettingsProvider, useAppSettings } from "@/lib/ui-mode";
-import type { AppTab, PlayerSource } from "@/lib/types";
+import type { AppTab, PlayerSource, UpdateCheckResult } from "@/lib/types";
 
 function BitLiveShell() {
-  const { t, settings } = useAppSettings();
+  const { t, settings, loaded, isRtl } = useAppSettings();
   const [tab, setTab] = useState<AppTab>("home");
+  const [visited, setVisited] = useState<Set<AppTab>>(() => new Set(["home"]));
   const [selectedMedia, setSelectedMedia] = useState<{ mediaType: "movie" | "tv"; id: number } | null>(null);
   const [playerSource, setPlayerSource] = useState<PlayerSource | null>(null);
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [dismissUpdate, setDismissUpdate] = useState(false);
+
+  const navigate = (next: AppTab) => {
+    setTab(next);
+    setVisited((prev) => {
+      if (prev.has(next)) return prev;
+      const copy = new Set(prev);
+      copy.add(next);
+      return copy;
+    });
+  };
+
+  // Background check against GitHub Releases (defaults to sure-mateo/bit-live)
+  useEffect(() => {
+    if (!loaded) return;
+    const repo = settings.github_repo?.trim() || "sure-mateo/bit-live";
+    const timer = window.setTimeout(() => {
+      api
+        .checkUpdates(repo)
+        .then((res) => {
+          if (res.update_available) setUpdateInfo(res);
+        })
+        .catch(() => {});
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [loaded, settings.github_repo]);
+
+  const scrollbarDir = settings.scrollbar_side === "left" ? "rtl" : "ltr";
 
   const navItems: { value: AppTab; label: string; icon: React.ReactNode }[] = [
     { value: "home", label: t("home"), icon: <HugeiconsIcon icon={Home01Icon} /> },
@@ -39,62 +72,132 @@ function BitLiveShell() {
     { value: "settings", label: t("settings"), icon: <HugeiconsIcon icon={Settings02Icon} /> },
   ];
 
+  // Lightweight startup splash while SQLite/settings finish initializing
+  if (!loaded) {
+    return (
+      <div className="bit-canvas flex h-dvh flex-col items-center justify-center gap-4">
+        <img
+          src="/logo.png"
+          alt="BIT LIVE"
+          className="h-20 w-20 object-contain drop-shadow-[0_0_24px_rgba(56,189,248,0.45)]"
+        />
+        <div className="bit-wordmark flex items-center gap-2 text-2xl text-white">
+          <span>BIT</span>
+          <span className="rounded-lg bg-sky-500/20 px-2 py-0.5 text-sm font-bold tracking-[0.2em] text-sky-300 ring-1 ring-sky-400/30">
+            LIVE
+          </span>
+        </div>
+        <div className="h-1 w-32 overflow-hidden rounded-full bg-white/10">
+          <div className="h-full w-1/2 animate-pulse rounded-full bg-sky-400" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="bit-canvas relative flex h-dvh flex-col overflow-hidden">
-      {/* Subtle Brand Header */}
-      <header className="flex shrink-0 items-center justify-between border-b border-white/[0.06] bg-black/20 px-4 py-2.5 sm:px-6 lg:px-8">
+      {/* Sleek Brand Header */}
+      <header className="flex shrink-0 items-center justify-between border-b border-white/[0.06] bg-black/25 px-4 py-2.5 sm:px-6 lg:px-8">
         <button
           type="button"
-          onClick={() => setTab("home")}
-          className="flex items-center gap-2.5 rounded-xl focus-visible:outline-sky-400"
+          onClick={() => navigate("home")}
+          className="flex items-center gap-3 rounded-xl focus-visible:outline-sky-400"
         >
           <img
             src="/logo.png"
             alt="BIT LIVE"
-            className="h-8 w-8 object-contain brightness-0 invert drop-shadow-[0_0_8px_rgba(56,189,248,0.45)]"
+            className="h-7 w-auto object-contain drop-shadow-[0_0_10px_rgba(56,189,248,0.45)]"
           />
-          <span className="text-sm font-extrabold tracking-widest text-white">BIT LIVE</span>
+          <span className="bit-wordmark flex items-center gap-1.5 text-base text-white">
+            <span>BIT</span>
+            <span className="rounded-md bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.18em] text-sky-300 ring-1 ring-sky-400/30">
+              LIVE
+            </span>
+          </span>
         </button>
-        <span className="hidden text-xs text-white/45 sm:inline">Live TV • Movies • Series</span>
+
+        {updateInfo?.update_available && !dismissUpdate ? (
+          <div className="flex items-center gap-2">
+            <span className="hidden text-xs font-medium text-sky-300 sm:inline">
+              Update v{updateInfo.latest_version} available
+            </span>
+            <GlassButton
+              size="sm"
+              material="tinted"
+              className="bg-sky-500 text-white"
+              onClick={() => {
+                if (updateInfo.release_url) openUrl(updateInfo.release_url).catch(() => {});
+              }}
+            >
+              Update Now
+            </GlassButton>
+            <GlassButton size="sm" onClick={() => setDismissUpdate(true)}>
+              ×
+            </GlassButton>
+          </div>
+        ) : (
+          <span className="hidden text-xs font-medium text-white/45 sm:inline">
+            Live TV • Movies • Series
+          </span>
+        )}
       </header>
 
-      {/* Main scrollable content */}
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-[1440px]">
-          {tab === "home" && (
+      {/* Main scrollable container — scrollbar side follows Settings (RIGHT by default) */}
+      <main
+        dir={scrollbarDir}
+        className="min-h-0 flex-1 overflow-y-auto px-4 pt-5 sm:px-6 lg:px-8"
+      >
+        <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-[1440px]">
+          <div className={tab === "home" ? "block" : "hidden"}>
             <HomePage
-              onNavigate={setTab}
+              onNavigate={navigate}
               onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })}
               onPlay={setPlayerSource}
             />
+          </div>
+          {visited.has("live") && (
+            <div className={tab === "live" ? "block" : "hidden"}>
+              <LiveTvPage onPlay={setPlayerSource} />
+            </div>
           )}
-          {tab === "live" && <LiveTvPage onPlay={setPlayerSource} />}
-          {tab === "movies" && (
-            <MoviesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+          {visited.has("movies") && (
+            <div className={tab === "movies" ? "block" : "hidden"}>
+              <MoviesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+            </div>
           )}
-          {tab === "series" && (
-            <SeriesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+          {visited.has("series") && (
+            <div className={tab === "series" ? "block" : "hidden"}>
+              <SeriesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+            </div>
           )}
-          {tab === "library" && (
-            <LibraryPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+          {visited.has("library") && (
+            <div className={tab === "library" ? "block" : "hidden"}>
+              <LibraryPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+            </div>
           )}
-          {tab === "search" && (
-            <SearchPage
-              onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })}
-              onPlay={setPlayerSource}
-            />
+          {visited.has("search") && (
+            <div className={tab === "search" ? "block" : "hidden"}>
+              <SearchPage
+                onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })}
+                onPlay={setPlayerSource}
+              />
+            </div>
           )}
-          {tab === "settings" && <SettingsPage />}
+          {visited.has("settings") && (
+            <div className={tab === "settings" ? "block" : "hidden"}>
+              <SettingsPage />
+            </div>
+          )}
         </div>
       </main>
 
-      {/* Floating Liquid Glass Tab Bar */}
+      {/* Floating Liquid Glass Tab Bar — no scrollbars */}
       <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3">
         <div className="pointer-events-auto max-w-full overflow-visible py-1">
           <GlassTabBar
             aria-label="Main Navigation"
             value={tab}
-            onValueChange={(v) => setTab(v as AppTab)}
+            onValueChange={(v) => navigate(v as AppTab)}
             items={navItems}
           />
         </div>

@@ -160,6 +160,18 @@ export function SettingsPage() {
               }))}
             />
           </Row>
+          <Row label="Scrollbar Side / جهة شريط التمرير">
+            <GlassSelect
+              label=""
+              className="w-36"
+              value={settings.scrollbar_side ?? "right"}
+              onValueChange={(v) => v && saveField("scrollbar_side", v)}
+              options={[
+                { value: "right", label: "Right" },
+                { value: "left", label: "Left" },
+              ]}
+            />
+          </Row>
           <Row label={t("uiLite")}>
             <GlassButton
               size="md"
