@@ -1,6 +1,6 @@
 [package]
 name = "bit-live"
-version = "0.4.1"
+version = "0.4.2"
 description = "BIT LIVE — Integrated Live TV, Movies, Series, Library, Addons & Media Player"
 authors = ["BIT LIVE"]
 edition = "2021"

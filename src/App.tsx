@@ -165,13 +165,25 @@ function BitLiveShell() {
           className="flex items-center gap-3 rounded-xl focus-visible:outline-sky-400"
         >
           <img
-            src="/logo.png"
+            src={liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" ? "/logo-christmas.png" : "/logo.png"}
             alt="BIT LIVE"
-            className="h-7 w-auto object-contain drop-shadow-[0_0_10px_rgba(56,189,248,0.45)]"
+            className={`${liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" ? "h-10 drop-shadow-[0_0_12px_rgba(251,191,36,0.35)]" : "h-7 drop-shadow-[0_0_10px_rgba(56,189,248,0.45)]"} w-auto object-contain transition-all duration-300`}
           />
-          <span className="bit-wordmark flex items-center gap-1.5 text-base text-white">
+          <span
+            className={`bit-wordmark flex items-center gap-1.5 text-base ${
+              liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false"
+                ? "text-[#e0b882]"
+                : "text-white"
+            }`}
+          >
             <span>BIT</span>
-            <span className="rounded-md bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.18em] text-sky-300 ring-1 ring-sky-400/30">
+            <span
+              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-[0.18em] ring-1 ${
+                liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false"
+                  ? "bg-red-600/25 text-amber-200 ring-amber-400/40"
+                  : "bg-sky-500/20 text-sky-300 ring-sky-400/30"
+              }`}
+            >
               LIVE
             </span>
           </span>
