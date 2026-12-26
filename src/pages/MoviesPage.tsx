@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
-import { GlassSelect } from "@/components/liquid-glass/glass-select";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { Button, Input, Select, Tabs } from "@/components/ui";
 import { MediaCard } from "@/components/MediaCard";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
@@ -64,10 +62,10 @@ export function MoviesPage({ onSelectMedia }: MoviesPageProps) {
   }, [endpoint, genre, year, sortBy, origLang, page]);
 
   return (
-    <div className="flex flex-col gap-5 pb-24">
+    <div className="flex flex-col gap-5 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{t("movies")}</h1>
-        <GlassTabs
+        <Tabs
           aria-label="Movie categories"
           value={endpoint}
           onValueChange={(v) => {
@@ -79,15 +77,12 @@ export function MoviesPage({ onSelectMedia }: MoviesPageProps) {
         />
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap items-center gap-2.5">
-        <GlassSelect
-          label=""
+        <Select
           aria-label="Genre"
-          className="w-44"
           value={genre || "all"}
           onValueChange={(v) => {
-            setGenre(!v || v === "all" ? "" : v);
+            setGenre(v === "all" ? "" : v);
             setPage(1);
           }}
           options={[
@@ -95,8 +90,7 @@ export function MoviesPage({ onSelectMedia }: MoviesPageProps) {
             ...genres.map((g) => ({ value: String(g.id), label: g.name })),
           ]}
         />
-        <GlassInput
-          size="lg"
+        <Input
           type="number"
           placeholder="Year"
           min={1920}
@@ -106,15 +100,13 @@ export function MoviesPage({ onSelectMedia }: MoviesPageProps) {
             setYear(val);
             setPage(1);
           }}
-          className="w-32"
+          className="w-28"
         />
-        <GlassSelect
-          label=""
+        <Select
           aria-label="Sort by"
-          className="w-48"
           value={sortBy || "default"}
           onValueChange={(v) => {
-            setSortBy(!v || v === "default" ? "" : v);
+            setSortBy(v === "default" ? "" : v);
             setPage(1);
           }}
           options={[
@@ -124,13 +116,11 @@ export function MoviesPage({ onSelectMedia }: MoviesPageProps) {
             { value: "primary_release_date.desc", label: "Newest Release" },
           ]}
         />
-        <GlassSelect
-          label=""
+        <Select
           aria-label="Original language"
-          className="w-44"
           value={origLang || "all"}
           onValueChange={(v) => {
-            setOrigLang(!v || v === "all" ? "" : v);
+            setOrigLang(v === "all" ? "" : v);
             setPage(1);
           }}
           options={[
@@ -152,7 +142,7 @@ export function MoviesPage({ onSelectMedia }: MoviesPageProps) {
         <div className="py-12 text-center text-white/60">{t("loading")}</div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
             {items.map((m) => (
               <MediaCard
                 key={m.id}
@@ -165,18 +155,18 @@ export function MoviesPage({ onSelectMedia }: MoviesPageProps) {
             ))}
           </div>
           <div className="flex items-center justify-center gap-3 pt-4">
-            <GlassButton disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            <Button disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               ←
-            </GlassButton>
+            </Button>
             <span className="text-sm text-white/75">
               {page} / {totalPages}
             </span>
-            <GlassButton
+            <Button
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
               →
-            </GlassButton>
+            </Button>
           </div>
         </>
       )}

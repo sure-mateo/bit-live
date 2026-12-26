@@ -8,9 +8,7 @@ import {
   PlayIcon,
   StarIcon,
 } from "@hugeicons/core-free-icons";
-import { GlassButton, GlassBadge } from "@/components/liquid-glass";
-import { GlassSelect } from "@/components/liquid-glass/glass-select";
-import { toast } from "@/components/liquid-glass/glass-toast";
+import { Button, Badge, Select, toast } from "@/components/ui";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
 import type {
@@ -221,9 +219,9 @@ export function DetailModal({
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4">
       <div className="relative flex max-h-[90dvh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-[#0a101d] shadow-2xl">
         <div className="absolute end-4 top-4 z-20">
-          <GlassButton aria-label="Close" className="w-10 !px-0" onClick={onClose}>
+          <Button aria-label="Close" className="w-10 !px-0" onClick={onClose}>
             <HugeiconsIcon icon={Cancel01Icon} />
-          </GlassButton>
+          </Button>
         </div>
 
         {loading ? (
@@ -231,7 +229,7 @@ export function DetailModal({
         ) : error || !detail ? (
           <div className="flex h-96 flex-col items-center justify-center gap-3 p-6 text-center text-rose-300">
             <p>{error || t("noData")}</p>
-            <GlassButton onClick={onClose}>{t("close")}</GlassButton>
+            <Button onClick={onClose}>{t("close")}</Button>
           </div>
         ) : (
           <div className="overflow-y-auto">
@@ -255,7 +253,7 @@ export function DetailModal({
                 )}
                 <div className="flex min-w-0 flex-1 flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <GlassBadge>{mediaType === "tv" ? "TV" : "Movie"}</GlassBadge>
+                    <Badge>{mediaType === "tv" ? "TV" : "Movie"}</Badge>
                     {detail.release_date && (
                       <span className="text-xs text-white/70">{detail.release_date.slice(0, 4)}</span>
                     )}
@@ -273,43 +271,41 @@ export function DetailModal({
                     {detail.overview || t("noData")}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <GlassButton
-                      material="tinted"
+                    <Button
+                      variant="primary"
                       className="bg-sky-500 text-white"
                       icon={<HugeiconsIcon icon={PlayIcon} />}
                       onClick={() => handleLoadStreams()}
                     >
                       {loadingStreams ? t("loading") : t("streams")}
-                    </GlassButton>
-                    <GlassButton
+                    </Button>
+                    <Button
                       icon={<HugeiconsIcon icon={FavouriteIcon} />}
                       onClick={handleFavorite}
                     >
                       {t("favorite")}
-                    </GlassButton>
-                    <GlassButton
+                    </Button>
+                    <Button
                       icon={<HugeiconsIcon icon={Bookmark01Icon} />}
                       onClick={handleWatchlist}
                     >
                       {t("watchlist")}
-                    </GlassButton>
+                    </Button>
                     {trailer && (
-                      <GlassButton
+                      <Button
                         onClick={() =>
                           openUrl(`https://www.youtube.com/watch?v=${trailer.key}`).catch(() => {})
                         }
                       >
                         Trailer
-                      </GlassButton>
+                      </Button>
                     )}
-                    <GlassButton onClick={handleShare}>Share</GlassButton>
+                    <Button onClick={handleShare}>Share</Button>
                     {playlists.length > 0 && (
-                      <GlassSelect
-                        label=""
+                      <Select
                         aria-label="Add to playlist"
-                        className="w-40"
                         placeholder="+ Playlist"
-                        value={null}
+                        value=""
                         onValueChange={(v) => v && handleAddToPlaylist(v)}
                         options={playlists.map((p) => ({ value: p.id, label: p.name }))}
                       />
@@ -367,10 +363,8 @@ export function DetailModal({
                 <section className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-base font-semibold text-white">{t("seasons")}</h3>
-                    <GlassSelect
-                      label=""
+                    <Select
                       aria-label="Season"
-                      className="w-48"
                       value={String(selectedSeason)}
                       onValueChange={(v) => v && setSelectedSeason(Number(v))}
                       options={detail.seasons.map((s) => ({

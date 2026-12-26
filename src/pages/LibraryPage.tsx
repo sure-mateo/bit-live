@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete02Icon, Add01Icon } from "@hugeicons/core-free-icons";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
-import { toast } from "@/components/liquid-glass/glass-toast";
+import { Button, Input, Tabs, toast } from "@/components/ui";
 import { MediaCard } from "@/components/MediaCard";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
@@ -115,7 +113,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
     <div className="flex flex-col gap-5 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{t("library")}</h1>
-        <GlassTabs
+        <Tabs
           aria-label="Library sections"
           value={tab}
           onValueChange={setTab}
@@ -130,7 +128,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
 
       {tab !== "playlists" && (
         <div className="flex flex-wrap items-center gap-2">
-          <GlassInput
+          <Input
             className="w-full sm:w-64"
             placeholder="Filter library..."
             value={libSearch}
@@ -138,15 +136,15 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
           />
           <div className="flex flex-wrap gap-2">
             {(["all", "movie", "series", "channel"] as const).map((tp) => (
-              <GlassButton
+              <Button
                 key={tp}
                 size="sm"
-                material={typeFilter === tp ? "tinted" : "clear"}
+                variant={typeFilter === tp ? "primary" : "default"}
                 className={typeFilter === tp ? "bg-sky-500 text-white" : ""}
                 onClick={() => setTypeFilter(tp)}
               >
                 {tp === "all" ? t("all") : tp}
-              </GlassButton>
+              </Button>
             ))}
           </div>
         </div>
@@ -206,9 +204,9 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
         <div className="flex flex-col gap-3">
           {history.length > 0 && (
             <div className="flex justify-end">
-              <GlassButton size="sm" onClick={handleClearHistory}>
+              <Button size="sm" onClick={handleClearHistory}>
                 {t("clearHistory")}
-              </GlassButton>
+              </Button>
             </div>
           )}
           {filteredHistory.length === 0 ? (
@@ -233,7 +231,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
                       </p>
                     </div>
                   </div>
-                  <GlassButton
+                  <Button
                     size="sm"
                     aria-label="Delete history item"
                     className="w-8 !px-0"
@@ -243,7 +241,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
                     }}
                   >
                     <HugeiconsIcon icon={Delete02Icon} size={14} />
-                  </GlassButton>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -254,20 +252,20 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
       {tab === "playlists" && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
-            <GlassInput
+            <Input
               className="flex-1 min-w-[200px]"
               placeholder={t("createPlaylist")}
               value={newPlaylistName}
               onValueChange={setNewPlaylistName}
             />
-            <GlassButton
-              material="tinted"
+            <Button
+              variant="primary"
               className="bg-sky-500 text-white"
               icon={<HugeiconsIcon icon={Add01Icon} />}
               onClick={handleCreatePlaylist}
             >
               {t("save")}
-            </GlassButton>
+            </Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {playlists.map((p) => (
@@ -283,14 +281,14 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
                   <p className="truncate text-sm font-semibold text-white">{p.name}</p>
                   <p className="text-xs text-white/55">{p.item_count} items</p>
                 </button>
-                <GlassButton
+                <Button
                   size="sm"
                   aria-label="Delete playlist"
                   className="w-8 !px-0"
                   onClick={() => handleDeletePlaylist(p.id)}
                 >
                   <HugeiconsIcon icon={Delete02Icon} size={14} />
-                </GlassButton>
+                </Button>
               </div>
             ))}
           </div>
@@ -298,9 +296,9 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
             <div className="bit-panel rounded-2xl p-4">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold text-white">{selectedPlaylist.name}</h3>
-                <GlassButton size="sm" onClick={handleExportPlaylist}>
+                <Button size="sm" onClick={handleExportPlaylist}>
                   Export JSON
-                </GlassButton>
+                </Button>
               </div>
               {playlistItems.length === 0 ? (
                 <p className="text-xs text-white/55">{t("noData")}</p>
@@ -310,21 +308,21 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
                     <div key={pi.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-2.5 text-sm">
                       <span className="truncate">{pi.title}</span>
                       <div className="flex shrink-0 gap-1.5">
-                        <GlassButton
+                        <Button
                           size="sm"
                           disabled={idx === 0}
                           onClick={() => handleMovePlaylistItem(idx, -1)}
                         >
                           ↑
-                        </GlassButton>
-                        <GlassButton
+                        </Button>
+                        <Button
                           size="sm"
                           disabled={idx === playlistItems.length - 1}
                           onClick={() => handleMovePlaylistItem(idx, 1)}
                         >
                           ↓
-                        </GlassButton>
-                        <GlassButton
+                        </Button>
+                        <Button
                           size="sm"
                           onClick={async () => {
                             await api.removePlaylistItem(pi.id);
@@ -332,7 +330,7 @@ export function LibraryPage({ onSelectMedia }: LibraryPageProps) {
                           }}
                         >
                           {t("delete")}
-                        </GlassButton>
+                        </Button>
                       </div>
                     </div>
                   ))}

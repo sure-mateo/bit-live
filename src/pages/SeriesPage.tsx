@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
-import { GlassSelect } from "@/components/liquid-glass/glass-select";
+import { Button, Select, Tabs } from "@/components/ui";
 import { MediaCard } from "@/components/MediaCard";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
@@ -61,10 +60,10 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
   }, [endpoint, genre, sortBy, origLang, page]);
 
   return (
-    <div className="flex flex-col gap-5 pb-24">
+    <div className="flex flex-col gap-5 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{t("series")}</h1>
-        <GlassTabs
+        <Tabs
           aria-label="Series categories"
           value={endpoint}
           onValueChange={(v) => {
@@ -77,13 +76,11 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5">
-        <GlassSelect
-          label=""
+        <Select
           aria-label="Genre"
-          className="w-44"
           value={genre || "all"}
           onValueChange={(v) => {
-            setGenre(!v || v === "all" ? "" : v);
+            setGenre(v === "all" ? "" : v);
             setPage(1);
           }}
           options={[
@@ -91,13 +88,11 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
             ...genres.map((g) => ({ value: String(g.id), label: g.name })),
           ]}
         />
-        <GlassSelect
-          label=""
+        <Select
           aria-label="Sort by"
-          className="w-48"
           value={sortBy || "default"}
           onValueChange={(v) => {
-            setSortBy(!v || v === "default" ? "" : v);
+            setSortBy(v === "default" ? "" : v);
             setPage(1);
           }}
           options={[
@@ -107,13 +102,11 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
             { value: "first_air_date.desc", label: "Newest Air Date" },
           ]}
         />
-        <GlassSelect
-          label=""
+        <Select
           aria-label="Original language"
-          className="w-44"
           value={origLang || "all"}
           onValueChange={(v) => {
-            setOrigLang(!v || v === "all" ? "" : v);
+            setOrigLang(v === "all" ? "" : v);
             setPage(1);
           }}
           options={[
@@ -135,7 +128,7 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
         <div className="py-12 text-center text-white/60">{t("loading")}</div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
             {items.map((s) => (
               <MediaCard
                 key={s.id}
@@ -148,18 +141,18 @@ export function SeriesPage({ onSelectMedia }: SeriesPageProps) {
             ))}
           </div>
           <div className="flex items-center justify-center gap-3 pt-4">
-            <GlassButton disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+            <Button disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
               ←
-            </GlassButton>
+            </Button>
             <span className="text-sm text-white/75">
               {page} / {totalPages}
             </span>
-            <GlassButton
+            <Button
               disabled={page >= totalPages}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             >
               →
-            </GlassButton>
+            </Button>
           </div>
         </>
       )}

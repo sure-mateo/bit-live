@@ -1,8 +1,5 @@
 import { useEffect, useState } from "react";
-import { GlassButton, GlassTabs } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
-import { GlassSelect } from "@/components/liquid-glass/glass-select";
-import { toast } from "@/components/liquid-glass/glass-toast";
+import { Button, Input, Select, Tabs, toast } from "@/components/ui";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
 import type { AddonRecord, DebridUser, SyncStatus, UpdateCheckResult } from "@/lib/types";
@@ -120,7 +117,7 @@ export function SettingsPage() {
     <div className="flex flex-col gap-5 pb-24">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-white">{t("settings")}</h1>
-        <GlassTabs
+        <Tabs
           aria-label="Settings tabs"
           value={tab}
           onValueChange={setTab}
@@ -137,8 +134,7 @@ export function SettingsPage() {
       {tab === "general" && (
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
           <Row label="Language">
-            <GlassSelect
-              label=""
+            <Select
               className="w-48"
               value={settings.language ?? "en"}
               onValueChange={(v) => v && saveField("language", v)}
@@ -149,8 +145,7 @@ export function SettingsPage() {
             />
           </Row>
           <Row label="Region">
-            <GlassSelect
-              label=""
+            <Select
               className="w-36"
               value={settings.region ?? "US"}
               onValueChange={(v) => v && saveField("region", v)}
@@ -161,8 +156,7 @@ export function SettingsPage() {
             />
           </Row>
           <Row label="Scrollbar Side">
-            <GlassSelect
-              label=""
+            <Select
               className="w-36"
               value={settings.scrollbar_side ?? "right"}
               onValueChange={(v) => v && saveField("scrollbar_side", v)}
@@ -173,32 +167,30 @@ export function SettingsPage() {
             />
           </Row>
           <Row label={t("uiLite")}>
-            <GlassSelect
-              label=""
+            <Select
               className="w-48"
               value={settings.ui_lite ?? "auto"}
               onValueChange={(v) => v && saveField("ui_lite", v)}
               options={[
-                { value: "auto", label: "Auto (Fast on Mobile)" },
-                { value: "true", label: "Fast CSS Glass" },
-                { value: "false", label: "Full WebGL2 Glass" },
+                { value: "auto", label: "Auto" },
+                { value: "true", label: "Fast" },
               ]}
             />
           </Row>
           <Row label={t("tvMode")}>
-            <GlassButton
+            <Button
               size="md"
-              material={settings.tv_mode === "true" ? "tinted" : "clear"}
+              variant={settings.tv_mode === "true" ? "primary" : "default"}
               className={settings.tv_mode === "true" ? "bg-sky-500 text-white" : ""}
               onClick={() => saveField("tv_mode", settings.tv_mode === "true" ? "false" : "true")}
             >
               {settings.tv_mode === "true" ? "ON" : "OFF"}
-            </GlassButton>
+            </Button>
           </Row>
           <Row label={t("arabicChannels")}>
-            <GlassButton
+            <Button
               size="md"
-              material={settings.show_arabic_channels === "true" ? "tinted" : "clear"}
+              variant={settings.show_arabic_channels === "true" ? "primary" : "default"}
               className={settings.show_arabic_channels === "true" ? "bg-sky-500 text-white" : ""}
               onClick={() =>
                 saveField(
@@ -208,12 +200,12 @@ export function SettingsPage() {
               }
             >
               {settings.show_arabic_channels === "true" ? "ON" : "OFF"}
-            </GlassButton>
+            </Button>
           </Row>
           <Row label="Live Seasonal Events (Snow / Themes)">
-            <GlassButton
+            <Button
               size="md"
-              material={settings.live_events_enabled !== "false" ? "tinted" : "clear"}
+              variant={settings.live_events_enabled !== "false" ? "primary" : "default"}
               className={settings.live_events_enabled !== "false" ? "bg-sky-500 text-white" : ""}
               onClick={() =>
                 saveField(
@@ -223,30 +215,30 @@ export function SettingsPage() {
               }
             >
               {settings.live_events_enabled === "false" ? "OFF" : "ON"}
-            </GlassButton>
+            </Button>
           </Row>
           <Row label="Discord Rich Presence">
             <div className="flex flex-wrap items-center gap-2">
-              <GlassInput
+              <Input
                 size="md"
                 className="w-52"
                 placeholder="Discord App ID (optional)"
                 value={discordAppId}
                 onValueChange={setDiscordAppId}
               />
-              <GlassButton size="md" onClick={() => saveField("discord_client_id", discordAppId)}>
+              <Button size="md" onClick={() => saveField("discord_client_id", discordAppId)}>
                 {t("save")}
-              </GlassButton>
-              <GlassButton
+              </Button>
+              <Button
                 size="md"
-                material={settings.discord_enabled === "true" ? "tinted" : "clear"}
+                variant={settings.discord_enabled === "true" ? "primary" : "default"}
                 className={settings.discord_enabled === "true" ? "bg-indigo-500 text-white" : ""}
                 onClick={() =>
                   saveField("discord_enabled", settings.discord_enabled === "true" ? "false" : "true")
                 }
               >
                 {settings.discord_enabled === "true" ? "ON" : "OFF"}
-              </GlassButton>
+              </Button>
             </div>
           </Row>
         </div>
@@ -255,8 +247,7 @@ export function SettingsPage() {
       {tab === "player" && (
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
           <Row label="Default Speed">
-            <GlassSelect
-              label=""
+            <Select
               className="w-32"
               value={settings.player_default_speed ?? "1"}
               onValueChange={(v) => v && saveField("player_default_speed", v)}
@@ -267,7 +258,7 @@ export function SettingsPage() {
             />
           </Row>
           <Row label="Auto Next Episode">
-            <GlassButton
+            <Button
               size="sm"
               onClick={() =>
                 saveField(
@@ -277,10 +268,10 @@ export function SettingsPage() {
               }
             >
               {settings.player_auto_next === "false" ? "OFF" : "ON"}
-            </GlassButton>
+            </Button>
           </Row>
           <Row label="Skip Intro Button (+85s / key S)">
-            <GlassButton
+            <Button
               size="md"
               onClick={() =>
                 saveField(
@@ -290,12 +281,12 @@ export function SettingsPage() {
               }
             >
               {settings.player_skip_intro === "true" ? "ON" : "OFF"}
-            </GlassButton>
+            </Button>
           </Row>
           <Row label="Built-in P2P Torrent Streaming (Stremio-style, Free)">
-            <GlassButton
+            <Button
               size="md"
-              material={settings.p2p_enabled !== "false" ? "tinted" : "clear"}
+              variant={settings.p2p_enabled !== "false" ? "primary" : "default"}
               className={settings.p2p_enabled !== "false" ? "bg-sky-500 text-white" : ""}
               onClick={() =>
                 saveField(
@@ -305,7 +296,7 @@ export function SettingsPage() {
               }
             >
               {settings.p2p_enabled === "false" ? "OFF" : "ON"}
-            </GlassButton>
+            </Button>
           </Row>
         </div>
       )}
@@ -313,8 +304,7 @@ export function SettingsPage() {
       {tab === "network" && (
         <div className="bit-panel flex flex-col gap-4 rounded-2xl p-5">
           <Row label="Timeout (seconds)">
-            <GlassSelect
-              label=""
+            <Select
               className="w-32"
               value={settings.network_timeout_secs ?? "20"}
               onValueChange={(v) => v && saveField("network_timeout_secs", v)}
@@ -327,15 +317,15 @@ export function SettingsPage() {
           <div className="flex flex-col gap-2">
             <label className="text-sm text-white/80">Proxy URL (HTTP / SOCKS5)</label>
             <div className="flex gap-2">
-              <GlassInput
+              <Input
                 className="flex-1"
                 placeholder="socks5://127.0.0.1:1080"
                 value={proxyUrl}
                 onValueChange={setProxyUrl}
               />
-              <GlassButton onClick={() => saveField("network_proxy_url", proxyUrl)}>
+              <Button onClick={() => saveField("network_proxy_url", proxyUrl)}>
                 {t("save")}
-              </GlassButton>
+              </Button>
             </div>
           </div>
         </div>
@@ -349,14 +339,14 @@ export function SettingsPage() {
               All favorites, watch history, watchlist, progress, playlists, M3U sources, addons, and settings are stored locally on this device in SQLite. Export a single JSON backup file to move everything to another phone or computer.
             </p>
             <div className="flex flex-wrap gap-2">
-              <GlassButton material="tinted" className="bg-sky-500 text-white" onClick={handleExport}>
+              <Button variant="primary" className="bg-sky-500 text-white" onClick={handleExport}>
                 Export Data File (.json)
-              </GlassButton>
-              <GlassButton
+              </Button>
+              <Button
                 onClick={() => document.getElementById("bit-import-backup-input")?.click()}
               >
                 Import Data File (.json)
-              </GlassButton>
+              </Button>
               <input
                 id="bit-import-backup-input"
                 type="file"
@@ -379,16 +369,16 @@ export function SettingsPage() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
-              <GlassInput
+              <Input
                 className="flex-1 min-w-[220px]"
                 placeholder="https://sync.example.com (optional)"
                 value={syncUrl}
                 onValueChange={setSyncUrl}
               />
-              <GlassButton onClick={() => saveField("sync_server_url", syncUrl)}>
+              <Button onClick={() => saveField("sync_server_url", syncUrl)}>
                 {t("save")}
-              </GlassButton>
-              <GlassButton
+              </Button>
+              <Button
                 onClick={async () => {
                   const st = await api.triggerSync();
                   setSyncStatus(st);
@@ -396,11 +386,10 @@ export function SettingsPage() {
                 }}
               >
                 Sync Now
-              </GlassButton>
+              </Button>
             </div>
             <Row label="Conflict Strategy">
-              <GlassSelect
-                label=""
+              <Select
                 className="w-44"
                 value={settings.sync_conflict_strategy ?? "newest"}
                 onValueChange={(v) => v && saveField("sync_conflict_strategy", v)}
@@ -422,33 +411,33 @@ export function SettingsPage() {
           <div className="bit-panel flex flex-col gap-3 rounded-2xl p-5">
             <h2 className="text-sm font-semibold text-white">API Keys</h2>
             <div className="flex flex-wrap gap-2">
-              <GlassInput
+              <Input
                 className="flex-1 min-w-[220px]"
                 type="password"
                 placeholder="TMDB API Key or Bearer Token"
                 value={tmdbKey}
                 onValueChange={setTmdbKey}
               />
-              <GlassButton
-                material="tinted"
+              <Button
+                variant="primary"
                 className="bg-sky-500 text-white"
                 onClick={() => saveField("tmdb_api_key", tmdbKey)}
               >
                 {t("save")}
-              </GlassButton>
+              </Button>
             </div>
             <div className="flex flex-wrap gap-2">
-              <GlassInput
+              <Input
                 className="flex-1 min-w-[220px]"
                 type="password"
                 placeholder="Real-Debrid API Token"
                 value={rdToken}
                 onValueChange={setRdToken}
               />
-              <GlassButton onClick={() => saveField("realdebrid_token", rdToken)}>
+              <Button onClick={() => saveField("realdebrid_token", rdToken)}>
                 {t("save")}
-              </GlassButton>
-              <GlassButton onClick={handleCheckDebrid}>Verify</GlassButton>
+              </Button>
+              <Button onClick={handleCheckDebrid}>Verify</Button>
             </div>
             {rdUser && (
               <div className="flex flex-col gap-2 rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3">
@@ -456,24 +445,24 @@ export function SettingsPage() {
                   Real-Debrid: {rdUser.username} ({rdUser.account_type}) — Expires {rdUser.expiration}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <GlassInput
+                  <Input
                     className="flex-1 min-w-[200px]"
                     placeholder="magnet:?xt=urn:btih:..."
                     value={rdMagnet}
                     onValueChange={setRdMagnet}
                   />
-                  <GlassButton size="sm" onClick={handleAddMagnet}>
+                  <Button size="sm" onClick={handleAddMagnet}>
                     Add Magnet
-                  </GlassButton>
+                  </Button>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <GlassInput
+                  <Input
                     className="flex-1 min-w-[200px]"
                     placeholder="Paste host link to unrestrict..."
                     value={rdLink}
                     onValueChange={setRdLink}
                   />
-                  <GlassButton
+                  <Button
                     size="sm"
                     onClick={async () => {
                       if (!rdLink.trim()) return;
@@ -488,7 +477,7 @@ export function SettingsPage() {
                     }}
                   >
                     Unrestrict
-                  </GlassButton>
+                  </Button>
                 </div>
                 {rdTorrents.length > 0 && (
                   <div className="grid gap-1.5">
@@ -510,13 +499,13 @@ export function SettingsPage() {
           <div className="bit-panel flex flex-col gap-3 rounded-2xl p-5">
             <h2 className="text-sm font-semibold text-white">Stremio Addons</h2>
             <div className="flex flex-wrap gap-2">
-              <GlassInput
+              <Input
                 className="flex-1 min-w-[240px]"
                 placeholder="https://addon.example.com/manifest.json"
                 value={addonUrl}
                 onValueChange={setAddonUrl}
               />
-              <GlassButton onClick={handleInstallAddon}>Install</GlassButton>
+              <Button onClick={handleInstallAddon}>Install</Button>
             </div>
             {addons.map((a) => (
               <div key={a.id} className="flex items-center justify-between gap-2 rounded-xl bg-white/5 p-3 text-xs">
@@ -527,7 +516,7 @@ export function SettingsPage() {
                   <p className="truncate text-white/50">{a.transport_url}</p>
                 </div>
                 <div className="flex gap-1.5">
-                  <GlassButton
+                  <Button
                     size="sm"
                     onClick={async () => {
                       await api.setAddonPriority(a.id, Math.max(0, a.priority - 1));
@@ -535,8 +524,8 @@ export function SettingsPage() {
                     }}
                   >
                     ↑
-                  </GlassButton>
-                  <GlassButton
+                  </Button>
+                  <Button
                     size="sm"
                     onClick={async () => {
                       await api.setAddonPriority(a.id, a.priority + 1);
@@ -544,8 +533,8 @@ export function SettingsPage() {
                     }}
                   >
                     ↓
-                  </GlassButton>
-                  <GlassButton
+                  </Button>
+                  <Button
                     size="sm"
                     onClick={async () => {
                       await api.setAddonEnabled(a.id, !a.enabled);
@@ -553,8 +542,8 @@ export function SettingsPage() {
                     }}
                   >
                     {a.enabled ? "Enabled" : "Disabled"}
-                  </GlassButton>
-                  <GlassButton
+                  </Button>
+                  <Button
                     size="sm"
                     onClick={async () => {
                       await api.deleteAddon(a.id);
@@ -562,7 +551,7 @@ export function SettingsPage() {
                     }}
                   >
                     {t("delete")}
-                  </GlassButton>
+                  </Button>
                 </div>
               </div>
             ))}
@@ -571,8 +560,7 @@ export function SettingsPage() {
           {/* Updates & Cache */}
           <div className="bit-panel flex flex-col gap-3 rounded-2xl p-5">
             <Row label="Update Channel">
-              <GlassSelect
-                label=""
+              <Select
                 className="w-36"
                 value={settings.update_channel ?? "stable"}
                 onValueChange={(v) => v && saveField("update_channel", v)}
@@ -584,16 +572,16 @@ export function SettingsPage() {
               />
             </Row>
             <div className="flex flex-wrap gap-2">
-              <GlassInput
+              <Input
                 className="flex-1 min-w-[200px]"
                 placeholder="owner/repo (GitHub)"
                 value={repoSlug}
                 onValueChange={setRepoSlug}
               />
-              <GlassButton onClick={() => saveField("github_repo", repoSlug)}>
+              <Button onClick={() => saveField("github_repo", repoSlug)}>
                 {t("save")}
-              </GlassButton>
-              <GlassButton
+              </Button>
+              <Button
                 onClick={async () => {
                   const res = await api.checkUpdates(repoSlug || undefined);
                   setUpdateResult(res);
@@ -601,25 +589,25 @@ export function SettingsPage() {
                 }}
               >
                 Check Updates
-              </GlassButton>
+              </Button>
             </div>
             {updateResult && <p className="text-xs text-white/70">{updateResult.message}</p>}
             <div className="flex flex-wrap gap-2 pt-2">
-              <GlassButton
+              <Button
                 onClick={async () => {
                   const n = await api.clearCache();
                   toast.success(`Cleared ${n} cached entries`);
                 }}
               >
                 {t("clearCache")}
-              </GlassButton>
-              <GlassButton
-                material="tinted"
+              </Button>
+              <Button
+                variant="primary"
                 className="bg-rose-600/80 text-white"
                 onClick={handleResetAll}
               >
                 Reset Local Data
-              </GlassButton>
+              </Button>
             </div>
           </div>
         </div>

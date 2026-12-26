@@ -27,10 +27,10 @@ export const MediaCard = memo(function MediaCard({
     <button
       type="button"
       onClick={onClick}
-      className="group relative flex w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] text-start transition duration-200 hover:-translate-y-1 hover:border-sky-400/50 hover:bg-white/[0.08] focus-visible:border-sky-400"
+      className="group flex w-full cursor-pointer flex-col gap-2 text-start outline-none"
     >
       <div
-        className={`relative w-full overflow-hidden bg-slate-900/80 ${
+        className={`relative w-full overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900/90 transition-transform duration-200 group-hover:-translate-y-1 group-hover:border-white/25 group-focus-visible:border-sky-400 ${
           aspect === "landscape" ? "aspect-video" : "aspect-[2/3]"
         }`}
       >
@@ -40,43 +40,45 @@ export const MediaCard = memo(function MediaCard({
             alt={title}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 text-xs font-medium text-white/40">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950 text-xs font-semibold text-white/35">
             {title.slice(0, 2).toUpperCase()}
           </div>
         )}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80 transition group-hover:opacity-100" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent opacity-60 transition-opacity duration-200 group-hover:opacity-100" />
 
         {typeof rating === "number" && rating > 0 && (
-          <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2 py-0.5 text-[11px] font-semibold text-amber-300">
-            <HugeiconsIcon icon={StarIcon} size={12} />
+          <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">
+            <HugeiconsIcon icon={StarIcon} size={11} />
             {rating.toFixed(1)}
           </span>
         )}
 
-        <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition group-hover:opacity-100">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sky-500/90 text-white shadow-lg">
+        <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-black/55 text-white shadow-lg">
             <HugeiconsIcon icon={PlayIcon} size={20} />
           </span>
         </span>
 
         {typeof progressPercent === "number" && progressPercent > 0 && (
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/20">
+          <div className="absolute inset-x-2.5 bottom-2.5 h-1.5 overflow-hidden rounded-full bg-white/25">
             <div
-              className="h-full bg-sky-400"
-              style={{ width: `${Math.min(100, Math.max(2, progressPercent))}%` }}
+              className="h-full rounded-full bg-white"
+              style={{ width: `${Math.min(100, Math.max(4, progressPercent))}%` }}
             />
           </div>
         )}
       </div>
 
-      <div className="flex flex-col gap-0.5 p-2.5">
-        <p className="truncate text-sm font-semibold text-white">{title}</p>
+      <div className="px-0.5">
+        <p className="truncate text-[13px] font-semibold text-white/95 group-hover:text-white">
+          {title}
+        </p>
         {(subtitle || year) && (
-          <p className="truncate text-xs text-white/55">
+          <p className="truncate text-[11px] text-white/45">
             {[year, subtitle].filter(Boolean).join(" • ")}
           </p>
         )}

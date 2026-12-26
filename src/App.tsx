@@ -7,13 +7,13 @@ import {
   Film01Icon,
   Home01Icon,
   LiveStreaming02Icon,
+  Menu01Icon,
+  Cancel01Icon,
   Search01Icon,
   Settings02Icon,
   Tv01Icon,
 } from "@hugeicons/core-free-icons";
-import { GlassButton } from "@/components/liquid-glass";
-import { GlassTabBar } from "@/components/liquid-glass/glass-tab-bar";
-import { GlassToaster, toast } from "@/components/liquid-glass/glass-toast";
+import { Button, Toaster, toast } from "@/components/ui";
 import { DetailModal } from "@/components/DetailModal";
 import { PlayerModal } from "@/components/PlayerModal";
 import { LiveEventOverlay } from "@/components/LiveEventOverlay";
@@ -38,6 +38,8 @@ function BitLiveShell() {
   const { t, settings, loaded, isRtl } = useAppSettings();
   const [tab, setTab] = useState<AppTab>("home");
   const [visited, setVisited] = useState<Set<AppTab>>(() => new Set(["home"]));
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [topSearch, setTopSearch] = useState("");
   const [selectedMedia, setSelectedMedia] = useState<{ mediaType: "movie" | "tv"; id: number } | null>(null);
   const [playerSource, setPlayerSource] = useState<PlayerSource | null>(null);
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
@@ -45,9 +47,9 @@ function BitLiveShell() {
   const [downloadingUpdate, setDownloadingUpdate] = useState(false);
   const [updateProgress, setUpdateProgress] = useState<number>(0);
   const [liveEvent, setLiveEvent] = useState<LiveEventConfig | null>(null);
-  const [dismissEvent, setDismissEvent] = useState(false);
 
   const navigate = (next: AppTab) => {
+    setMobileMenuOpen(false);
     if (next === tab) return;
     setTab(next);
     setVisited((prev) => {
@@ -58,7 +60,6 @@ function BitLiveShell() {
     });
   };
 
-  // Listen to Rust in-app updater download progress
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     listen<UpdateProgressEvent>("update-progress", (ev) => {
@@ -73,7 +74,6 @@ function BitLiveShell() {
     };
   }, []);
 
-  // Background check against GitHub Releases + Live Seasonal Events
   useEffect(() => {
     if (!loaded) return;
     const repo = settings.github_repo?.trim() || "sure-mateo/bit-live";
@@ -93,7 +93,7 @@ function BitLiveShell() {
       } else {
         setLiveEvent(null);
       }
-    }, 1200);
+    }, 1000);
     return () => window.clearTimeout(timer);
   }, [loaded, settings.github_repo, settings.live_events_enabled]);
 
@@ -116,205 +116,310 @@ function BitLiveShell() {
     }
   };
 
+  const handleTopSearchSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const val = topSearch.trim();
+    if (!val) {
+      navigate("search");
+      return;
+    }
+    // Support pasting magnet links directly like Stremio
+    if (val.startsWith("magnet:")) {
+      toast("Starting P2P stream from magnet link...");
+      try {
+        const res = await api.torrentPlay(val);
+        setPlayerSource({
+          key: `magnet:${res.info_hash}`,
+          itemType: "movie",
+          externalId: res.info_hash,
+          title: res.filename,
+          url: res.stream_url,
+        });
+        setTopSearch("");
+      } catch (err) {
+        toast.error(String(err));
+      }
+      return;
+    }
+    // Support pasting direct video / HLS stream URLs
+    if (val.startsWith("http://") || val.startsWith("https://")) {
+      setPlayerSource({
+        key: `url:${val}`,
+        itemType: "channel",
+        externalId: val,
+        title: "Direct Stream",
+        url: val,
+        isLive: val.includes(".m3u8"),
+      });
+      setTopSearch("");
+      return;
+    }
+    navigate("search");
+  };
+
+  const isChristmas =
+    liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false";
+
   const scrollbarDir = settings.scrollbar_side === "left" ? "rtl" : "ltr";
 
   const navItems: { value: AppTab; label: string; icon: React.ReactNode }[] = [
-    { value: "home", label: t("home"), icon: <HugeiconsIcon icon={Home01Icon} /> },
-    { value: "live", label: t("live"), icon: <HugeiconsIcon icon={LiveStreaming02Icon} /> },
-    { value: "movies", label: t("movies"), icon: <HugeiconsIcon icon={Film01Icon} /> },
-    { value: "series", label: t("series"), icon: <HugeiconsIcon icon={Tv01Icon} /> },
-    { value: "library", label: t("library"), icon: <HugeiconsIcon icon={Bookmark01Icon} /> },
-    { value: "search", label: t("search"), icon: <HugeiconsIcon icon={Search01Icon} /> },
-    { value: "settings", label: t("settings"), icon: <HugeiconsIcon icon={Settings02Icon} /> },
+    { value: "home", label: t("home"), icon: <HugeiconsIcon icon={Home01Icon} size={21} /> },
+    { value: "live", label: t("live"), icon: <HugeiconsIcon icon={LiveStreaming02Icon} size={21} /> },
+    { value: "movies", label: t("movies"), icon: <HugeiconsIcon icon={Film01Icon} size={21} /> },
+    { value: "series", label: t("series"), icon: <HugeiconsIcon icon={Tv01Icon} size={21} /> },
+    { value: "library", label: t("library"), icon: <HugeiconsIcon icon={Bookmark01Icon} size={21} /> },
+    { value: "settings", label: t("settings"), icon: <HugeiconsIcon icon={Settings02Icon} size={21} /> },
   ];
 
-  // Lightweight startup splash while SQLite/settings finish initializing
+  // Lightweight startup splash while SQLite/settings load
   if (!loaded) {
     return (
       <div className="bit-canvas flex h-dvh flex-col items-center justify-center gap-4">
-        <img
-          src="/logo.png"
-          alt="BIT LIVE"
-          className="h-20 w-20 object-contain drop-shadow-[0_0_24px_rgba(56,189,248,0.45)]"
-        />
+        <img src="/logo.png" alt="BIT LIVE" className="h-16 w-16 object-contain" />
         <div className="bit-wordmark flex items-center gap-2 text-2xl text-white">
           <span>BIT</span>
           <span className="rounded-lg bg-sky-500/20 px-2 py-0.5 text-sm font-bold tracking-[0.2em] text-sky-300 ring-1 ring-sky-400/30">
             LIVE
           </span>
         </div>
-        <div className="h-1 w-32 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full w-1/2 animate-pulse rounded-full bg-sky-400" />
-        </div>
       </div>
     );
   }
 
   return (
-    <div className="bit-canvas relative flex h-dvh flex-col overflow-hidden">
-      {/* Live Seasonal Event Overlay (pure CSS, ~0% CPU) */}
+    <div
+      data-event={isChristmas ? "christmas" : "default"}
+      className="bit-canvas relative flex h-dvh overflow-hidden"
+    >
+      {/* Subtle seasonal overlay (corner lights + gentle snow, never blocks UI) */}
       {liveEvent && settings.live_events_enabled !== "false" && (
         <LiveEventOverlay event={liveEvent} />
       )}
 
-      {/* Sleek Brand Header */}
-      <header className="relative z-30 flex shrink-0 items-center justify-between border-b border-white/[0.06] bg-black/25 px-4 py-2.5 sm:px-6 lg:px-8">
+      {/* Desktop Slim Sidebar Rail (Stremio-inspired, NO bottom dock!) */}
+      <aside className="relative z-30 hidden w-[78px] shrink-0 flex-col items-center border-e border-white/[0.06] bg-black/25 py-4 md:flex">
         <button
           type="button"
           onClick={() => navigate("home")}
-          className="flex items-center gap-3 rounded-xl focus-visible:outline-sky-400"
+          aria-label="BIT LIVE Home"
+          className="mb-6 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl transition hover:scale-105"
         >
           <img
-            src={liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" ? "/logo-christmas.png" : "/logo.png"}
+            src={isChristmas ? "/logo-christmas.png" : "/logo.png"}
             alt="BIT LIVE"
-            className={`${liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" ? "h-10 drop-shadow-[0_0_12px_rgba(251,191,36,0.35)]" : "h-7 drop-shadow-[0_0_10px_rgba(56,189,248,0.45)]"} w-auto object-contain transition-all duration-300`}
+            className="h-9 w-9 object-contain"
           />
-          <span
-            className={`bit-wordmark flex items-center gap-1.5 text-base ${
-              liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false"
-                ? "text-[#e0b882]"
-                : "text-white"
-            }`}
-          >
-            <span>BIT</span>
+        </button>
+
+        <nav className="flex flex-1 flex-col items-center gap-2">
+          {navItems.map((item) => {
+            const active = tab === item.value;
+            return (
+              <button
+                key={item.value}
+                type="button"
+                onClick={() => navigate(item.value)}
+                title={item.label}
+                aria-label={item.label}
+                className={`group flex w-16 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[10px] font-medium transition-colors duration-150 ${
+                  active
+                    ? isChristmas
+                      ? "bg-amber-400/15 text-amber-200 ring-1 ring-amber-400/25"
+                      : "bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/25"
+                    : "text-white/55 hover:bg-white/[0.07] hover:text-white"
+                }`}
+              >
+                {item.icon}
+                <span className="max-w-full truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
+
+      {/* Mobile Slide-Out Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="absolute inset-0 bg-black/65"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 flex h-full w-64 flex-col gap-2 border-e border-white/10 bg-[#0b1220] p-4 shadow-2xl">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={isChristmas ? "/logo-christmas.png" : "/logo.png"}
+                  alt="BIT LIVE"
+                  className="h-8 w-8 object-contain"
+                />
+                <span className="bit-wordmark text-sm text-white">
+                  BIT <span className="text-sky-300">LIVE</span>
+                </span>
+              </div>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-white/75"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} size={18} />
+              </button>
+            </div>
+            {navItems.map((item) => {
+              const active = tab === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => navigate(item.value)}
+                  className={`flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    active
+                      ? "bg-sky-500/20 text-sky-300"
+                      : "text-white/75 hover:bg-white/[0.07] hover:text-white"
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </aside>
+        </div>
+      )}
+
+      {/* Right Content Column: Clean Top Bar + Full-Height Scroll Area */}
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="relative z-30 flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2.5 md:hidden">
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setMobileMenuOpen(true)}
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white"
+            >
+              <HugeiconsIcon icon={Menu01Icon} size={20} />
+            </button>
+            <img
+              src={isChristmas ? "/logo-christmas.png" : "/logo.png"}
+              alt="BIT LIVE"
+              className="h-7 w-7 object-contain"
+            />
+          </div>
+
+          <div className="hidden items-center gap-2 md:flex">
+            <span
+              className={`bit-wordmark text-sm ${
+                isChristmas ? "text-[#e0b882]" : "text-white/90"
+              }`}
+            >
+              BIT
+            </span>
             <span
               className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold tracking-[0.18em] ring-1 ${
-                liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false"
-                  ? "bg-red-600/25 text-amber-200 ring-amber-400/40"
-                  : "bg-sky-500/20 text-sky-300 ring-sky-400/30"
+                isChristmas
+                  ? "bg-red-600/25 text-amber-200 ring-amber-400/35"
+                  : "bg-sky-500/15 text-sky-300 ring-sky-400/30"
               }`}
             >
               LIVE
             </span>
-          </span>
-        </button>
+          </div>
 
-        {updateInfo?.update_available && !dismissUpdate ? (
-          <div className="flex items-center gap-2">
-            <span className="hidden text-xs font-medium text-sky-300 sm:inline">
-              {downloadingUpdate
-                ? `Downloading v${updateInfo.latest_version}… ${updateProgress}%`
-                : `Update v${updateInfo.latest_version} available`}
-            </span>
-            <GlassButton
-              size="sm"
-              material="tinted"
-              disabled={downloadingUpdate}
-              className="bg-sky-500 text-white"
-              onClick={handleInAppUpdate}
-            >
-              {downloadingUpdate ? `${updateProgress}%` : "Update In-App"}
-            </GlassButton>
-            {!downloadingUpdate && (
-              <GlassButton size="sm" onClick={() => setDismissUpdate(true)}>
-                ×
-              </GlassButton>
+          {/* Centered Stremio-style Search / Paste Link Pill */}
+          <form
+            onSubmit={handleTopSearchSubmit}
+            className="mx-auto flex w-full max-w-md items-center gap-2 rounded-full border border-white/12 bg-white/[0.07] px-4 py-2 transition focus-within:border-sky-400/60 focus-within:bg-white/[0.11]"
+          >
+            <HugeiconsIcon icon={Search01Icon} size={17} className="shrink-0 text-white/50" />
+            <input
+              type="text"
+              value={topSearch}
+              onChange={(e) => setTopSearch(e.target.value)}
+              placeholder="Search or paste stream / magnet link"
+              className="w-full bg-transparent text-sm text-white placeholder:text-white/45 outline-none"
+            />
+          </form>
+
+          {/* Right Utility Controls */}
+          <div className="flex shrink-0 items-center gap-2">
+            {updateInfo?.update_available && !dismissUpdate ? (
+              <div className="flex items-center gap-1.5">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  disabled={downloadingUpdate}
+                  onClick={handleInAppUpdate}
+                >
+                  {downloadingUpdate ? `${updateProgress}%` : `Update v${updateInfo.latest_version}`}
+                </Button>
+                {!downloadingUpdate && (
+                  <Button size="sm" variant="ghost" onClick={() => setDismissUpdate(true)}>
+                    ×
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                aria-label="Search page"
+                onClick={() => navigate("search")}
+                className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/75 transition hover:bg-white/[0.12] hover:text-white sm:flex"
+              >
+                <HugeiconsIcon icon={Search01Icon} size={17} />
+              </button>
             )}
           </div>
-        ) : (
-          <span className="hidden text-xs font-medium text-white/45 sm:inline">
-            Live TV • Movies • Series
-          </span>
-        )}
-        {liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-full z-20 h-11 w-full opacity-95 drop-shadow-[0_5px_12px_rgba(0,0,0,0.55)] sm:h-12"
-            style={{
-              backgroundImage: "url('/christmas-garland.png')",
-              backgroundRepeat: "repeat-x",
-              backgroundPosition: "top center",
-              backgroundSize: "auto 100%",
-            }}
-          />
-        )}
-      </header>
+        </header>
 
-      {/* Optional Live Event Banner */}
-      {liveEvent?.title && !dismissEvent && settings.live_events_enabled !== "false" && (
-        <div
-          className={`relative z-10 flex items-center justify-between gap-3 border-b border-sky-400/20 bg-sky-500/10 px-4 py-1.5 text-xs text-sky-100 sm:px-6 lg:px-8 ${
-            liveEvent.theme === "christmas" ? "mt-10 sm:mt-11" : ""
-          }`}
+        {/* Main Scroll Container — Right scrollbar by default, customizable in Settings */}
+        <main
+          dir={scrollbarDir}
+          className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2 sm:px-6 lg:px-8"
         >
-          <div className="truncate">
-            <strong className="font-semibold text-white">{liveEvent.title}</strong>
-            {liveEvent.message ? <span className="ms-2 text-sky-100/80">{liveEvent.message}</span> : null}
-          </div>
-          <button
-            type="button"
-            onClick={() => setDismissEvent(true)}
-            className="shrink-0 text-white/60 hover:text-white"
-            aria-label="Dismiss event banner"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      {/* Main scrollable container — scrollbar side follows Settings (RIGHT by default) */}
-      <main
-        dir={scrollbarDir}
-        className={`min-h-0 flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 ${
-          liveEvent?.theme === "christmas" && settings.live_events_enabled !== "false" && dismissEvent
-            ? "pt-12 sm:pt-14"
-            : "pt-5"
-        }`}
-      >
-        <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-[1440px]">
-          <div className={tab === "home" ? "bit-tab-active block" : "hidden"}>
-            <HomePage
-              onNavigate={navigate}
-              onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })}
-              onPlay={setPlayerSource}
-            />
-          </div>
-          {visited.has("live") && (
-            <div className={tab === "live" ? "bit-tab-active block" : "hidden"}>
-              <LiveTvPage onPlay={setPlayerSource} />
-            </div>
-          )}
-          {visited.has("movies") && (
-            <div className={tab === "movies" ? "bit-tab-active block" : "hidden"}>
-              <MoviesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
-            </div>
-          )}
-          {visited.has("series") && (
-            <div className={tab === "series" ? "bit-tab-active block" : "hidden"}>
-              <SeriesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
-            </div>
-          )}
-          {visited.has("library") && (
-            <div className={tab === "library" ? "bit-tab-active block" : "hidden"}>
-              <LibraryPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
-            </div>
-          )}
-          {visited.has("search") && (
-            <div className={tab === "search" ? "bit-tab-active block" : "hidden"}>
-              <SearchPage
+          <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-[1440px]">
+            <div className={tab === "home" ? "bit-tab-active block" : "hidden"}>
+              <HomePage
+                onNavigate={navigate}
                 onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })}
                 onPlay={setPlayerSource}
               />
             </div>
-          )}
-          {visited.has("settings") && (
-            <div className={tab === "settings" ? "bit-tab-active block" : "hidden"}>
-              <SettingsPage />
-            </div>
-          )}
-        </div>
-      </main>
-
-      {/* Floating Liquid Glass Tab Bar — no scrollbars */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3">
-        <div className="pointer-events-auto max-w-full overflow-visible py-1">
-          <GlassTabBar
-            aria-label="Main Navigation"
-            value={tab}
-            onValueChange={(v) => navigate(v as AppTab)}
-            items={navItems}
-          />
-        </div>
+            {visited.has("live") && (
+              <div className={tab === "live" ? "bit-tab-active block" : "hidden"}>
+                <LiveTvPage onPlay={setPlayerSource} />
+              </div>
+            )}
+            {visited.has("movies") && (
+              <div className={tab === "movies" ? "bit-tab-active block" : "hidden"}>
+                <MoviesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+              </div>
+            )}
+            {visited.has("series") && (
+              <div className={tab === "series" ? "bit-tab-active block" : "hidden"}>
+                <SeriesPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+              </div>
+            )}
+            {visited.has("library") && (
+              <div className={tab === "library" ? "bit-tab-active block" : "hidden"}>
+                <LibraryPage onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })} />
+              </div>
+            )}
+            {visited.has("search") && (
+              <div className={tab === "search" ? "bit-tab-active block" : "hidden"}>
+                <SearchPage
+                  initialQuery={topSearch}
+                  onSelectMedia={(mediaType, id) => setSelectedMedia({ mediaType, id })}
+                  onPlay={setPlayerSource}
+                />
+              </div>
+            )}
+            {visited.has("settings") && (
+              <div className={tab === "settings" ? "bit-tab-active block" : "hidden"}>
+                <SettingsPage />
+              </div>
+            )}
+          </div>
+        </main>
       </div>
 
       {/* Detail Modal */}
@@ -328,7 +433,7 @@ function BitLiveShell() {
         />
       )}
 
-      {/* Real Video / HLS Player */}
+      {/* Real Video / HLS / P2P Player */}
       {playerSource && (
         <PlayerModal
           source={playerSource}
@@ -338,7 +443,7 @@ function BitLiveShell() {
         />
       )}
 
-      <GlassToaster side="top" align="end" />
+      <Toaster />
     </div>
   );
 }

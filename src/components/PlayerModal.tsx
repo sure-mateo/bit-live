@@ -11,8 +11,7 @@ import {
   GoBackward10SecIcon,
   GoForward10SecIcon,
 } from "@hugeicons/core-free-icons";
-import { GlassButton } from "@/components/liquid-glass";
-import { GlassSelect } from "@/components/liquid-glass/glass-select";
+import { Button, Select } from "@/components/ui";
 import { api } from "@/lib/tauri";
 import type { PlayerSource } from "@/lib/types";
 
@@ -307,7 +306,7 @@ export function PlayerModal({
             <p className="text-base font-semibold text-rose-300">{error}</p>
             <p className="mt-2 truncate text-xs text-white/50">{source.url}</p>
             <div className="mt-4 flex justify-center gap-2">
-              <GlassButton onClick={onClose}>Close</GlassButton>
+              <Button onClick={onClose}>Close</Button>
             </div>
           </div>
         </div>
@@ -324,17 +323,17 @@ export function PlayerModal({
           {source.subtitle && <p className="truncate text-xs text-white/70">{source.subtitle}</p>}
         </div>
         <div className="flex items-center gap-2">
-          <GlassButton size="md" onClick={() => setShowInfo((v) => !v)}>
+          <Button size="md" onClick={() => setShowInfo((v) => !v)}>
             Info
-          </GlassButton>
-          <GlassButton
+          </Button>
+          <Button
             size="md"
             aria-label="Close player"
             className="w-10 !px-0"
             onClick={onClose}
           >
             <HugeiconsIcon icon={Cancel01Icon} />
-          </GlassButton>
+          </Button>
         </div>
       </div>
 
@@ -379,42 +378,42 @@ export function PlayerModal({
 
         <div className="flex flex-wrap items-center justify-between gap-2" dir="ltr">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 p-1.5 backdrop-blur-md">
-            <GlassButton size="sm" aria-label="Back 30s" onClick={() => seekBy(-30)}>
+            <Button size="sm" aria-label="Back 30s" onClick={() => seekBy(-30)}>
               <span className="text-xs font-semibold tabular-nums">-30s</span>
-            </GlassButton>
-            <GlassButton size="sm" aria-label="Back 10s" className="w-9 !px-0" onClick={() => seekBy(-10)}>
+            </Button>
+            <Button size="sm" aria-label="Back 10s" className="w-9 !px-0" onClick={() => seekBy(-10)}>
               <HugeiconsIcon icon={GoBackward10SecIcon} />
-            </GlassButton>
-            <GlassButton
+            </Button>
+            <Button
               size="sm"
-              material="tinted"
+              variant="primary"
               className="w-10 !px-0 bg-sky-500 text-white"
               aria-label={playing ? "Pause" : "Play"}
               onClick={togglePlay}
             >
               <HugeiconsIcon icon={playing ? PauseIcon : PlayIcon} />
-            </GlassButton>
-            <GlassButton size="sm" aria-label="Forward 10s" className="w-9 !px-0" onClick={() => seekBy(10)}>
+            </Button>
+            <Button size="sm" aria-label="Forward 10s" className="w-9 !px-0" onClick={() => seekBy(10)}>
               <HugeiconsIcon icon={GoForward10SecIcon} />
-            </GlassButton>
-            <GlassButton size="sm" aria-label="Forward 30s" onClick={() => seekBy(30)}>
+            </Button>
+            <Button size="sm" aria-label="Forward 30s" onClick={() => seekBy(30)}>
               <span className="text-xs font-semibold tabular-nums">+30s</span>
-            </GlassButton>
+            </Button>
           </div>
           {skipIntro && !source.isLive && (
-            <GlassButton size="md" onClick={() => seekBy(85)}>
+            <Button size="md" onClick={() => seekBy(85)}>
               Skip Intro (+85s)
-            </GlassButton>
+            </Button>
           )}
           {hasNextEpisode && onNextEpisode && (
-            <GlassButton size="md" material="tinted" className="bg-sky-500 text-white" onClick={onNextEpisode}>
+            <Button size="md" variant="primary" className="bg-sky-500 text-white" onClick={onNextEpisode}>
               Next Ep
-            </GlassButton>
+            </Button>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Volume */}
-            <GlassButton
+            <Button
               size="md"
               aria-label={muted ? "Unmute" : "Mute"}
               className="w-10 !px-0"
@@ -425,7 +424,7 @@ export function PlayerModal({
               }}
             >
               <HugeiconsIcon icon={muted || volume === 0 ? VolumeMuteIcon : VolumeHighIcon} />
-            </GlassButton>
+            </Button>
             <input
               type="range"
               min={0}
@@ -446,10 +445,8 @@ export function PlayerModal({
 
             {/* Speed */}
             {!source.isLive && (
-              <GlassSelect
-                label=""
+              <Select
                 aria-label="Speed"
-                className="w-24"
                 value={String(speed)}
                 onValueChange={(v) => v && handleSpeed(Number(v))}
                 options={[0.5, 0.75, 1, 1.25, 1.5, 2].map((s) => ({
@@ -461,12 +458,10 @@ export function PlayerModal({
 
             {/* HLS Quality */}
             {levels.length > 0 && (
-              <GlassSelect
-                label=""
+              <Select
                 aria-label="Quality"
-                className="w-28"
                 value={String(activeLevel)}
-                onValueChange={(v) => v !== null && handleLevel(Number(v))}
+                onValueChange={(v) => v !== "" && handleLevel(Number(v))}
                 options={[
                   { value: "-1", label: "Auto" },
                   ...levels.map((l) => ({ value: String(l.index), label: l.label })),
@@ -476,12 +471,10 @@ export function PlayerModal({
 
             {/* Audio Track */}
             {audioTracks.length > 1 && (
-              <GlassSelect
-                label=""
+              <Select
                 aria-label="Audio"
-                className="w-32"
                 value={String(activeAudio)}
-                onValueChange={(v) => v !== null && handleAudio(Number(v))}
+                onValueChange={(v) => v !== "" && handleAudio(Number(v))}
                 options={audioTracks.map((a) => ({
                   value: String(a.index),
                   label: a.label,
@@ -491,10 +484,8 @@ export function PlayerModal({
 
             {/* Subtitles */}
             {(source.subtitles ?? []).length > 0 && (
-              <GlassSelect
-                label=""
+              <Select
                 aria-label="Subtitles"
-                className="w-32"
                 value={activeSub}
                 onValueChange={(v) => v && handleSubChange(v)}
                 options={[
@@ -507,17 +498,17 @@ export function PlayerModal({
               />
             )}
 
-            <GlassButton size="md" onClick={togglePip}>
+            <Button size="md" onClick={togglePip}>
               PiP
-            </GlassButton>
-            <GlassButton
+            </Button>
+            <Button
               size="md"
               aria-label="Fullscreen"
               className="w-10 !px-0"
               onClick={toggleFullscreen}
             >
               <HugeiconsIcon icon={FullScreenIcon} />
-            </GlassButton>
+            </Button>
           </div>
         </div>
       </div>

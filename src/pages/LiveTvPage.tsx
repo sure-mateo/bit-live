@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Delete02Icon, PlayIcon, RefreshIcon, Add01Icon } from "@hugeicons/core-free-icons";
-import { GlassButton, GlassBadge } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
-import { toast } from "@/components/liquid-glass/glass-toast";
+import { Button, Badge, Input, toast } from "@/components/ui";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
 import type { Channel, EpgProgram, M3uSource, PlayerSource } from "@/lib/types";
@@ -127,12 +125,12 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
             Import M3U/M3U8 playlists, manage multiple sources, and browse XMLTV EPG schedules.
           </p>
         </div>
-        <GlassButton onClick={() => setShowHidden((v) => !v)}>
+        <Button onClick={() => setShowHidden((v) => !v)}>
           {showHidden ? "Hide Hidden" : "Show Hidden"}
-        </GlassButton>
-        <GlassButton icon={<HugeiconsIcon icon={RefreshIcon} />} onClick={loadAll}>
+        </Button>
+        <Button icon={<HugeiconsIcon icon={RefreshIcon} />} onClick={loadAll}>
           {t("refresh")}
-        </GlassButton>
+        </Button>
       </div>
 
       {/* Import M3U & EPG */}
@@ -140,42 +138,42 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
         <div className="flex flex-col gap-2.5">
           <h2 className="text-sm font-semibold text-white">{t("importM3u")}</h2>
           <div className="flex flex-wrap gap-2">
-            <GlassInput
+            <Input
               className="min-w-[150px] flex-1"
               placeholder="Playlist name (e.g. IPTV)"
               value={sourceName}
               onValueChange={setSourceName}
             />
-            <GlassInput
+            <Input
               className="min-w-[200px] flex-[2]"
               placeholder="https://.../playlist.m3u"
               value={sourceUrl}
               onValueChange={setSourceUrl}
             />
-            <GlassButton
-              material="tinted"
+            <Button
+              variant="primary"
               className="bg-sky-500 text-white"
               disabled={busy}
               icon={<HugeiconsIcon icon={Add01Icon} />}
               onClick={handleImport}
             >
               {t("addSource")}
-            </GlassButton>
+            </Button>
           </div>
         </div>
 
         <div className="flex flex-col gap-2.5">
           <h2 className="text-sm font-semibold text-white">{t("epgUrl")}</h2>
           <div className="flex flex-wrap gap-2">
-            <GlassInput
+            <Input
               className="min-w-[200px] flex-1"
               placeholder="https://.../epg.xml"
               value={epgUrl}
               onValueChange={setEpgUrl}
             />
-            <GlassButton disabled={busy} onClick={handleRefreshEpg}>
+            <Button disabled={busy} onClick={handleRefreshEpg}>
               {t("refresh")}
-            </GlassButton>
+            </Button>
           </div>
         </div>
       </div>
@@ -206,7 +204,7 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
 
       {/* Search & Category filter */}
       <div className="flex flex-wrap items-center gap-2">
-        <GlassInput
+        <Input
           className="w-full sm:w-72"
           placeholder="Filter channels..."
           value={search}
@@ -235,9 +233,9 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
         <div className="bit-panel rounded-2xl p-4">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white">EPG — {activeEpg.channel.name}</h3>
-            <GlassButton size="sm" onClick={() => setActiveEpg(null)}>
+            <Button size="sm" onClick={() => setActiveEpg(null)}>
               {t("close")}
-            </GlassButton>
+            </Button>
           </div>
           {activeEpg.programs.length === 0 ? (
             <p className="mt-2 text-xs text-white/55">No EPG programs found for this channel.</p>
@@ -281,14 +279,14 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
                   <p className="truncate text-sm font-semibold text-white">{ch.name}</p>
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-xs text-white/55">{ch.group_name}</span>
-                    {ch.is_arabic && <GlassBadge>AR</GlassBadge>}
+                    {ch.is_arabic && <Badge>AR</Badge>}
                   </div>
                 </div>
               </div>
               <div className="flex gap-2">
-                <GlassButton
+                <Button
                   size="sm"
-                  material="tinted"
+                  variant="primary"
                   className="flex-1 bg-sky-500 text-white"
                   icon={<HugeiconsIcon icon={PlayIcon} />}
                   onClick={() =>
@@ -305,16 +303,16 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
                   }
                 >
                   {t("play")}
-                </GlassButton>
-                <GlassButton size="sm" onClick={() => handleToggleFavorite(ch)}>
+                </Button>
+                <Button size="sm" onClick={() => handleToggleFavorite(ch)}>
                   ★
-                </GlassButton>
-                <GlassButton size="sm" onClick={() => handleInspectEpg(ch)}>
+                </Button>
+                <Button size="sm" onClick={() => handleInspectEpg(ch)}>
                   EPG
-                </GlassButton>
-                <GlassButton size="sm" onClick={() => handleToggleHide(ch)}>
+                </Button>
+                <Button size="sm" onClick={() => handleToggleHide(ch)}>
                   {ch.hidden ? t("show") : t("hide")}
-                </GlassButton>
+                </Button>
               </div>
             </div>
           ))}
@@ -323,9 +321,9 @@ export function LiveTvPage({ onPlay }: LiveTvPageProps) {
 
       {channels.length > visibleCount && (
         <div className="flex justify-center pt-2">
-          <GlassButton size="md" onClick={() => setVisibleCount((c) => c + 36)}>
+          <Button size="md" onClick={() => setVisibleCount((c) => c + 36)}>
             Load More ({channels.length - visibleCount} remaining)
-          </GlassButton>
+          </Button>
         </div>
       )}
     </div>

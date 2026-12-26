@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { GlassButton } from "@/components/liquid-glass";
-import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { Button, Input } from "@/components/ui";
 import { MediaCard } from "@/components/MediaCard";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
 import type { Channel, PlayerSource, StremioCatalogItem, TmdbMediaSummary } from "@/lib/types";
 
 interface SearchPageProps {
+  initialQuery?: string;
   onSelectMedia: (mediaType: "movie" | "tv", id: number) => void;
   onPlay: (source: PlayerSource) => void;
 }
 
-export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
+export function SearchPage({ initialQuery = "", onSelectMedia, onPlay }: SearchPageProps) {
   const { t } = useAppSettings();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [history, setHistory] = useState<string[]>([]);
   const [tmdbResults, setTmdbResults] = useState<TmdbMediaSummary[]>([]);
   const [channelResults, setChannelResults] = useState<Channel[]>([]);
@@ -21,6 +21,13 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reqIdRef = useRef(0);
+
+  useEffect(() => {
+    if (initialQuery && initialQuery !== query) {
+      setQuery(initialQuery);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuery]);
 
   useEffect(() => {
     api.listSearchHistory().then(setHistory).catch(() => {});
@@ -55,31 +62,28 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
       } finally {
         if (reqId === reqIdRef.current) setLoading(false);
       }
-    }, 350);
+    }, 320);
 
     return () => window.clearTimeout(timer);
   }, [query]);
 
   return (
-    <div className="flex flex-col gap-6 pb-24">
+    <div className="flex flex-col gap-6 pb-8">
       <h1 className="text-2xl font-bold text-white">{t("search")}</h1>
 
-      <div className="flex gap-2">
-        <GlassInput
-          size="lg"
-          className="w-full"
-          placeholder={t("searchPlaceholder")}
-          value={query}
-          onValueChange={setQuery}
-        />
-      </div>
+      <Input
+        size="lg"
+        className="w-full max-w-2xl"
+        placeholder={t("searchPlaceholder")}
+        value={query}
+        onValueChange={setQuery}
+      />
 
-      {/* Local Search History */}
       {!query.trim() && history.length > 0 && (
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-white/60">Recent Searches</span>
-            <GlassButton
+            <Button
               size="sm"
               onClick={async () => {
                 await api.clearSearchHistory();
@@ -87,7 +91,7 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
               }}
             >
               {t("clearHistory")}
-            </GlassButton>
+            </Button>
           </div>
           <div className="flex flex-wrap gap-2">
             {history.map((h) => (
@@ -95,7 +99,7 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
                 key={h}
                 type="button"
                 onClick={() => setQuery(h)}
-                className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/80 hover:bg-white/10"
+                className="cursor-pointer rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-white/80 hover:bg-white/10"
               >
                 {h}
               </button>
@@ -107,13 +111,12 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
       {loading && <div className="text-sm text-white/60">{t("loading")}</div>}
       {error && <div className="bit-panel rounded-2xl p-4 text-xs text-amber-300">{t("tmdbMissing")}</div>}
 
-      {/* TMDB Results */}
       {tmdbResults.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-white">
             {t("movies")} &amp; {t("series")}
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
             {tmdbResults.map((item) => (
               <MediaCard
                 key={`${item.media_type}-${item.id}`}
@@ -129,7 +132,6 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
         </section>
       )}
 
-      {/* Live Channels Results */}
       {channelResults.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-white">{t("live")}</h2>
@@ -159,11 +161,10 @@ export function SearchPage({ onSelectMedia, onPlay }: SearchPageProps) {
         </section>
       )}
 
-      {/* Stremio Addon Results */}
       {addonResults.length > 0 && (
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-white">Addons</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
             {addonResults.map((item, i) => (
               <MediaCard
                 key={`${item.addon_name}-${item.id}-${i}`}
