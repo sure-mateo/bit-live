@@ -1,7 +1,7 @@
 {
   "name": "bit-live",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "description": "BIT LIVE — Integrated Live TV, Movies, Series, Library, Addons & Media Player built with Tauri v2, Rust, React 19, and a fast Stremio-inspired dark UI.",
   "scripts": {
