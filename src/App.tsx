@@ -196,13 +196,13 @@ function BitLiveShell() {
         <LiveEventOverlay event={liveEvent} />
       )}
 
-      {/* Desktop Slim Sidebar Rail (Stremio-inspired, NO bottom dock!) */}
-      <aside className="relative z-30 hidden w-[78px] shrink-0 flex-col items-center border-e border-white/[0.06] bg-black/25 py-4 md:flex">
+      {/* Desktop Slim Sidebar Rail (distinctive active pill + accent bar) */}
+      <aside className="relative z-30 hidden w-[82px] shrink-0 flex-col items-center border-e border-white/[0.06] bg-[#060912]/90 py-5 md:flex">
         <button
           type="button"
           onClick={() => navigate("home")}
           aria-label="BIT LIVE Home"
-          className="mb-6 flex h-11 w-11 cursor-pointer items-center justify-center rounded-2xl transition hover:scale-105"
+          className="mb-7 flex h-12 w-12 cursor-pointer items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.03] transition hover:scale-105 hover:border-sky-400/35"
         >
           <img
             src={isChristmas ? "/logo-christmas.png" : "/logo.png"}
@@ -221,14 +221,21 @@ function BitLiveShell() {
                 onClick={() => navigate(item.value)}
                 title={item.label}
                 aria-label={item.label}
-                className={`group flex w-16 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[10px] font-medium transition-colors duration-150 ${
+                className={`relative flex w-16 cursor-pointer flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[10px] font-semibold transition-all duration-150 ${
                   active
                     ? isChristmas
-                      ? "bg-amber-400/15 text-amber-200 ring-1 ring-amber-400/25"
-                      : "bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/25"
-                    : "text-white/55 hover:bg-white/[0.07] hover:text-white"
+                      ? "bg-amber-400/14 text-amber-200 ring-1 ring-amber-400/30 shadow-[0_6px_18px_rgba(245,158,11,0.12)]"
+                      : "bg-sky-500/16 text-sky-300 ring-1 ring-sky-400/30 shadow-[0_6px_18px_rgba(14,165,233,0.16)]"
+                    : "text-white/50 hover:bg-white/[0.06] hover:text-white"
                 }`}
               >
+                {active && (
+                  <span
+                    className={`absolute -start-[9px] top-1/2 h-5 w-1 -translate-y-1/2 rounded-full ${
+                      isChristmas ? "bg-amber-300" : "bg-sky-400"
+                    }`}
+                  />
+                )}
                 {item.icon}
                 <span className="max-w-full truncate">{item.label}</span>
               </button>
@@ -289,15 +296,15 @@ function BitLiveShell() {
 
       {/* Right Content Column: Clean Top Bar + Full-Height Scroll Area */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="relative z-30 flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5 md:hidden">
+        <header className="bit-safe-top relative z-30 flex shrink-0 items-center justify-between gap-2.5 border-b border-white/[0.05] bg-[#04060b]/60 px-3.5 pb-2.5 sm:px-6 md:border-b-0 md:bg-transparent md:py-3">
+          <div className="flex shrink-0 items-center gap-2 md:hidden">
             <button
               type="button"
               aria-label="Open menu"
               onClick={() => setMobileMenuOpen(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-white active:scale-95"
             >
-              <HugeiconsIcon icon={Menu01Icon} size={20} />
+              <HugeiconsIcon icon={Menu01Icon} size={19} />
             </button>
             <img
               src={isChristmas ? "/logo-christmas.png" : "/logo.png"}
@@ -374,7 +381,7 @@ function BitLiveShell() {
         {/* Main Scroll Container — Right scrollbar by default, customizable in Settings */}
         <main
           dir={scrollbarDir}
-          className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2 sm:px-6 lg:px-8"
+          className="bit-safe-bottom min-h-0 flex-1 overflow-y-auto px-3.5 pt-3 sm:px-6 lg:px-8"
         >
           <div dir={isRtl ? "rtl" : "ltr"} className="mx-auto max-w-[1440px]">
             <div className={tab === "home" ? "bit-tab-active block" : "hidden"}>

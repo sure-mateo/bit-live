@@ -30,7 +30,7 @@ export const MediaCard = memo(function MediaCard({
       className="group flex w-full cursor-pointer flex-col gap-2 text-start outline-none"
     >
       <div
-        className={`relative w-full overflow-hidden rounded-xl border border-white/[0.08] bg-slate-900/90 transition-transform duration-200 group-hover:-translate-y-1 group-hover:border-white/25 group-focus-visible:border-sky-400 ${
+        className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0d1424] shadow-[0_8px_24px_rgba(0,0,0,0.38)] transition-all duration-200 group-hover:-translate-y-1.5 group-hover:border-sky-400/50 group-hover:shadow-[0_14px_32px_rgba(14,165,233,0.18)] group-focus-visible:border-sky-400 ${
           aspect === "landscape" ? "aspect-video" : "aspect-[2/3]"
         }`}
       >
@@ -48,25 +48,25 @@ export const MediaCard = memo(function MediaCard({
           </div>
         )}
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent opacity-60 transition-opacity duration-200 group-hover:opacity-100" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15 opacity-65 transition-opacity duration-200 group-hover:opacity-100" />
 
         {typeof rating === "number" && rating > 0 && (
-          <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/75 px-1.5 py-0.5 text-[11px] font-semibold text-amber-300">
-            <HugeiconsIcon icon={StarIcon} size={11} />
+          <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-lg border border-amber-400/25 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-amber-300">
+            <HugeiconsIcon icon={StarIcon} size={10} />
             {rating.toFixed(1)}
           </span>
         )}
 
         <span className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/40 bg-black/55 text-white shadow-lg">
-            <HugeiconsIcon icon={PlayIcon} size={20} />
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/35 bg-sky-500/90 text-white shadow-[0_8px_24px_rgba(14,165,233,0.5)]">
+            <HugeiconsIcon icon={PlayIcon} size={19} />
           </span>
         </span>
 
         {typeof progressPercent === "number" && progressPercent > 0 && (
           <div className="absolute inset-x-2.5 bottom-2.5 h-1.5 overflow-hidden rounded-full bg-white/25">
             <div
-              className="h-full rounded-full bg-white"
+              className="h-full rounded-full bg-sky-400"
               style={{ width: `${Math.min(100, Math.max(4, progressPercent))}%` }}
             />
           </div>
@@ -74,7 +74,7 @@ export const MediaCard = memo(function MediaCard({
       </div>
 
       <div className="px-0.5">
-        <p className="truncate text-[13px] font-semibold text-white/95 group-hover:text-white">
+        <p className="truncate text-[13px] font-semibold text-white/95 group-hover:text-sky-200">
           {title}
         </p>
         {(subtitle || year) && (

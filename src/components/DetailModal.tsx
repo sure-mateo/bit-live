@@ -42,6 +42,7 @@ export function DetailModal({
   const [selectedSeason, setSelectedSeason] = useState<number>(1);
   const [episodes, setEpisodes] = useState<TmdbEpisode[]>([]);
   const [streams, setStreams] = useState<StremioStream[]>([]);
+  const [streamFilter, setStreamFilter] = useState<"all" | "4k" | "1080p" | "720p">("all");
   const [loadingStreams, setLoadingStreams] = useState(false);
   const [playlists, setPlaylists] = useState<{ id: string; name: string }[]>([]);
 
@@ -336,38 +337,127 @@ export function DetailModal({
                 ))}
               </div>
 
-              {/* Streams from Stremio Addons */}
-              {streams.length > 0 && (
-                <section className="flex flex-col gap-2">
-                  <h3 className="text-base font-semibold text-white">{t("streams")}</h3>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {streams.map((s, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => playStream(s)}
-                        className="flex flex-col items-start gap-1 rounded-xl border border-white/10 bg-white/5 p-3 text-start hover:border-sky-400/50 hover:bg-white/10"
-                      >
-                        <div className="flex w-full items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-sky-300">{s.addon_name}</span>
-                          {s.url ? (
-                            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                              Direct
-                            </span>
-                          ) : s.info_hash ? (
-                            <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
-                              P2P Free
-                            </span>
-                          ) : null}
-                        </div>
-                        <span className="line-clamp-2 text-sm text-white">
-                          {s.name || s.title || s.url || s.info_hash}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </section>
-              )}
+              {/* Streams from Stremio Addons (parsed & filterable) */}
+              {streams.length > 0 && (() => {
+                const parsed = streams.map((s) => {
+                  const combined = `${s.name ?? ""}\n${s.title ?? ""}`;
+                  const is4k = /4k|2160p/i.test(combined);
+                  const is1080 = /1080p/i.test(combined);
+                  const is720 = /720p/i.test(combined);
+                  const res = is4k ? "4K" : is1080 ? "1080p" : is720 ? "720p" : "SD";
+                  const flags: string[] = [];
+                  if (/\bDV\b|Dolby.?Vision/i.test(combined)) flags.push("DV");
+                  if (/HDR10\+/i.test(combined)) flags.push("HDR10+");
+                  else if (/\bHDR\b/i.test(combined)) flags.push("HDR");
+                  const seedMatch = combined.match(/👤\s*(\d+)/);
+                  const sizeMatch = combined.match(/💾\s*([\d.,]+\s*[GMK]B)/i);
+                  const srcMatch = combined.match(/⚙️\s*([^\n]+)/);
+                  const titleLines = (s.title ?? "")
+                    .split("\n")
+                    .map((l) => l.trim())
+                    .filter(Boolean);
+                  const releaseName = titleLines[0] || s.name || s.url || s.info_hash || "Stream";
+                  return {
+                    raw: s,
+                    res,
+                    flags,
+                    seeds: seedMatch?.[1] ?? null,
+                    size: sizeMatch?.[1] ?? null,
+                    source: srcMatch?.[1] ?? null,
+                    releaseName,
+                  };
+                });
+
+                const filtered = parsed.filter((item) => {
+                  if (streamFilter === "all") return true;
+                  return item.res.toLowerCase() === streamFilter;
+                });
+
+                return (
+                  <section className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-base font-bold text-white">
+                        {t("streams")} <span className="text-xs font-normal text-white/50">({filtered.length})</span>
+                      </h3>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(["all", "4k", "1080p", "720p"] as const).map((f) => (
+                          <button
+                            key={f}
+                            type="button"
+                            onClick={() => setStreamFilter(f)}
+                            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold uppercase transition ${
+                              streamFilter === f
+                                ? "bg-sky-500 text-white"
+                                : "border border-white/10 bg-white/[0.05] text-white/70 hover:bg-white/10"
+                            }`}
+                          >
+                            {f}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid gap-2.5 sm:grid-cols-2">
+                      {filtered.map((item, i) => {
+                        const resTone =
+                          item.res === "4K"
+                            ? "border-amber-400/35 bg-amber-500/15 text-amber-300"
+                            : item.res === "1080p"
+                            ? "border-sky-400/35 bg-sky-500/15 text-sky-300"
+                            : item.res === "720p"
+                            ? "border-emerald-400/35 bg-emerald-500/15 text-emerald-300"
+                            : "border-white/15 bg-white/5 text-white/70";
+                        return (
+                          <button
+                            key={i}
+                            type="button"
+                            onClick={() => playStream(item.raw)}
+                            className="flex cursor-pointer flex-col items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-start transition hover:border-sky-400/50 hover:bg-white/[0.08]"
+                          >
+                            <div className="flex w-full flex-wrap items-center justify-between gap-1.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${resTone}`}>
+                                  {item.res}
+                                </span>
+                                {item.flags.map((fl) => (
+                                  <span
+                                    key={fl}
+                                    className="rounded-md border border-purple-400/30 bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-purple-200"
+                                  >
+                                    {fl}
+                                  </span>
+                                ))}
+                                <span className="text-[11px] font-medium text-white/55">
+                                  {item.raw.addon_name}
+                                </span>
+                              </div>
+                              {item.raw.url ? (
+                                <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                  Direct
+                                </span>
+                              ) : item.raw.info_hash ? (
+                                <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+                                  P2P Free
+                                </span>
+                              ) : null}
+                            </div>
+
+                            <p className="line-clamp-2 w-full text-xs leading-relaxed font-medium text-white/90">
+                              {item.releaseName}
+                            </p>
+
+                            <div className="flex flex-wrap items-center gap-3 text-[11px] text-white/60">
+                              {item.seeds && <span className="text-emerald-300">👤 {item.seeds} seeders</span>}
+                              {item.size && <span>💾 {item.size}</span>}
+                              {item.source && <span className="truncate">⚙ {item.source}</span>}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })()}
 
               {/* Seasons & Episodes */}
               {mediaType === "tv" && detail.seasons.length > 0 && (

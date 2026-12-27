@@ -57,38 +57,39 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
 
   return (
     <div className="flex flex-col gap-7 pb-8">
-      {/* Compact Cinematic Hero Banner */}
+      {/* Sleek Cinematic Hero Banner */}
       {hero ? (
-        <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-slate-900/50">
+        <section className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0a101d] shadow-[0_18px_48px_rgba(0,0,0,0.48)]">
           {hero.backdrop_url && (
             <img
               src={hero.backdrop_url}
               alt={hero.title}
-              className="absolute inset-0 h-full w-full object-cover opacity-50"
+              className="absolute inset-0 h-full w-full object-cover opacity-55"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070b14] via-[#070b14]/55 to-transparent" />
-          <div className="relative z-10 flex min-h-[210px] flex-col justify-end gap-3 p-5 sm:min-h-[250px] sm:p-7">
-            <div className="flex items-center gap-2">
+          <div className="absolute inset-0 bg-gradient-to-t from-[#04060b] via-[#04060b]/55 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#04060b]/85 via-transparent to-transparent" />
+          <div className="relative z-10 flex min-h-[220px] flex-col justify-end gap-3 p-5 sm:min-h-[280px] sm:p-8">
+            <div className="flex items-center gap-2.5">
               <Badge>Featured</Badge>
               {hero.release_date && (
-                <span className="text-xs font-medium text-white/75">
+                <span className="text-xs font-semibold text-white/75">
                   {hero.release_date.slice(0, 4)}
                 </span>
               )}
               {hero.rating > 0 && (
-                <span className="text-xs font-semibold text-amber-300">
+                <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-bold text-amber-300 ring-1 ring-amber-400/25">
                   ★ {hero.rating.toFixed(1)}
                 </span>
               )}
             </div>
-            <h1 className="max-w-2xl text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+            <h1 className="max-w-2xl text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
               {hero.title}
             </h1>
-            <p className="line-clamp-2 max-w-2xl text-xs leading-relaxed text-white/75 sm:text-sm">
+            <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-white/75 sm:text-sm">
               {hero.overview}
             </p>
-            <div className="flex flex-wrap gap-2 pt-1">
+            <div className="flex flex-wrap gap-2.5 pt-1">
               <Button
                 variant="primary"
                 icon={<HugeiconsIcon icon={PlayIcon} size={16} />}
