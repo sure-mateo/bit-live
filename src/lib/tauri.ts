@@ -17,6 +17,7 @@ import type {
   SyncStatus,
   LiveEventConfig,
   TorrentEngineStatus,
+  TorrentItemInfo,
   TorrentStreamResponse,
   TmdbDetail,
   TmdbEpisode,
@@ -150,4 +151,8 @@ export const api = {
   torrentStatus: () => invoke<TorrentEngineStatus>("torrent_status"),
   torrentPlay: (infoHash: string, fileIdx?: number) =>
     invoke<TorrentStreamResponse>("torrent_play", { infoHash, fileIdx: fileIdx ?? null }),
+  torrentList: () => invoke<TorrentItemInfo[]>("torrent_list"),
+  torrentRemove: (id: number, deleteFiles = true) =>
+    invoke<void>("torrent_remove", { id, deleteFiles }),
+  torrentClearCache: () => invoke<number>("torrent_clear_cache"),
 };

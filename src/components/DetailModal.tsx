@@ -348,7 +348,18 @@ export function DetailModal({
                         onClick={() => playStream(s)}
                         className="flex flex-col items-start gap-1 rounded-xl border border-white/10 bg-white/5 p-3 text-start hover:border-sky-400/50 hover:bg-white/10"
                       >
-                        <span className="text-xs font-semibold text-sky-300">{s.addon_name}</span>
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-sky-300">{s.addon_name}</span>
+                          {s.url ? (
+                            <span className="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                              Direct
+                            </span>
+                          ) : s.info_hash ? (
+                            <span className="rounded-full border border-sky-400/30 bg-sky-500/15 px-2 py-0.5 text-[10px] font-semibold text-sky-300">
+                              P2P Free
+                            </span>
+                          ) : null}
+                        </div>
                         <span className="line-clamp-2 text-sm text-white">
                           {s.name || s.title || s.url || s.info_hash}
                         </span>

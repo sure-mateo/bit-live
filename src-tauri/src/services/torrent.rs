@@ -17,16 +17,29 @@ pub struct TorrentEngineStatus {
     pub message: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TorrentItemInfo {
+    pub id: usize,
+    pub name: String,
+    pub info_hash: String,
+    pub state: String,
+    pub progress_percent: f64,
+    pub progress_bytes: u64,
+    pub total_bytes: u64,
+    pub download_mbps: f64,
+    pub finished: bool,
+}
+
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod inner {
-    use super::{TorrentEngineStatus, TorrentStreamResponse};
+    use super::{TorrentEngineStatus, TorrentItemInfo, TorrentStreamResponse};
     use crate::error::{AppError, AppResult};
     use librqbit::api::Api;
     use librqbit::http_api::{HttpApi, HttpApiOptions};
     use librqbit::{AddTorrent, AddTorrentOptions, AddTorrentResponse, Session, SessionOptions};
+    use librqbit_dualstack_sockets::TcpListener;
     use std::path::PathBuf;
     use std::sync::Arc;
-    use librqbit_dualstack_sockets::TcpListener;
     use tokio::sync::Mutex;
 
     struct RunningEngine {
@@ -105,6 +118,90 @@ mod inner {
             }
         }
 
+        pub async fn list_torrents(&self) -> Vec<TorrentItemInfo> {
+            let guard = self.inner.lock().await;
+            let Some(ref running) = *guard else {
+                return Vec::new();
+            };
+
+            running.session.with_torrents(|iter| {
+                iter.map(|(id, handle)| {
+                    let stats = handle.stats();
+                    let name = handle
+                        .name()
+                        .unwrap_or_else(|| handle.info_hash().as_string());
+                    let percent = if stats.total_bytes > 0 {
+                        (stats.progress_bytes as f64 / stats.total_bytes as f64) * 100.0
+                    } else {
+                        0.0
+                    };
+                    let download_mbps = stats
+                        .live
+                        .as_ref()
+                        .map(|l| l.download_speed.mbps)
+                        .unwrap_or(0.0);
+
+                    TorrentItemInfo {
+                        id,
+                        name,
+                        info_hash: handle.info_hash().as_string(),
+                        state: format!("{:?}", stats.state),
+                        progress_percent: (percent * 10.0).round() / 10.0,
+                        progress_bytes: stats.progress_bytes,
+                        total_bytes: stats.total_bytes,
+                        download_mbps: (download_mbps * 100.0).round() / 100.0,
+                        finished: stats.finished,
+                    }
+                })
+                .collect()
+            })
+        }
+
+        pub async fn remove_torrent(&self, id: usize, delete_files: bool) -> AppResult<()> {
+            let guard = self.inner.lock().await;
+            let Some(ref running) = *guard else {
+                return Ok(());
+            };
+            running
+                .session
+                .delete(id.into(), delete_files)
+                .await
+                .map_err(|e| AppError::External(format!("Failed to remove torrent: {}", e)))?;
+            Ok(())
+        }
+
+        pub async fn clear_cache(&self) -> AppResult<u64> {
+            // Stop and drop active torrents first so Windows unlocks file handles
+            let ids: Vec<usize> = {
+                let guard = self.inner.lock().await;
+                if let Some(ref running) = *guard {
+                    running.session.with_torrents(|iter| iter.map(|(id, _)| id).collect())
+                } else {
+                    Vec::new()
+                }
+            };
+            for id in ids {
+                let _ = self.remove_torrent(id, true).await;
+            }
+            let mut freed: u64 = 0;
+            if self.download_dir.exists() {
+                if let Ok(entries) = std::fs::read_dir(&self.download_dir) {
+                    for entry in entries.flatten() {
+                        let path = entry.path();
+                        if let Ok(meta) = entry.metadata() {
+                            if meta.is_file() {
+                                freed += meta.len();
+                                let _ = std::fs::remove_file(&path);
+                            } else if meta.is_dir() {
+                                let _ = std::fs::remove_dir_all(&path);
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(freed)
+        }
+
         pub async fn play_magnet(
             &self,
             info_hash_or_magnet: &str,
@@ -146,7 +243,6 @@ mod inner {
                             return (idx, info.relative_filename.to_string_lossy().to_string());
                         }
                     }
-                    // Otherwise pick the largest video file
                     meta.file_infos
                         .iter()
                         .enumerate()
@@ -183,7 +279,7 @@ mod inner {
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
 mod inner {
-    use super::{TorrentEngineStatus, TorrentStreamResponse};
+    use super::{TorrentEngineStatus, TorrentItemInfo, TorrentStreamResponse};
     use crate::error::{AppError, AppResult};
     use std::path::PathBuf;
 
@@ -201,6 +297,18 @@ mod inner {
                 port: None,
                 message: "Built-in P2P engine is available on Desktop. Use direct addon streams or Real-Debrid on mobile.".into(),
             }
+        }
+
+        pub async fn list_torrents(&self) -> Vec<TorrentItemInfo> {
+            Vec::new()
+        }
+
+        pub async fn remove_torrent(&self, _id: usize, _delete_files: bool) -> AppResult<()> {
+            Ok(())
+        }
+
+        pub async fn clear_cache(&self) -> AppResult<u64> {
+            Ok(0)
         }
 
         pub async fn play_magnet(

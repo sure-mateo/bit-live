@@ -2,7 +2,14 @@ import { useEffect, useState } from "react";
 import { Button, Input, Select, Tabs, toast } from "@/components/ui";
 import { api } from "@/lib/tauri";
 import { useAppSettings } from "@/lib/ui-mode";
-import type { AddonRecord, DebridUser, SyncStatus, UpdateCheckResult } from "@/lib/types";
+import type {
+  AddonRecord,
+  DebridUser,
+  SyncStatus,
+  TorrentEngineStatus,
+  TorrentItemInfo,
+  UpdateCheckResult,
+} from "@/lib/types";
 
 export function SettingsPage() {
   const { settings, t, updateSetting } = useAppSettings();
@@ -21,6 +28,9 @@ export function SettingsPage() {
   const [discordAppId, setDiscordAppId] = useState(settings.discord_client_id ?? "");
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
   const [repoSlug, setRepoSlug] = useState(settings.github_repo ?? "");
+  const [p2pStatus, setP2pStatus] = useState<TorrentEngineStatus | null>(null);
+  const [p2pTorrents, setP2pTorrents] = useState<TorrentItemInfo[]>([]);
+  const [p2pMagnet, setP2pMagnet] = useState("");
 
   useEffect(() => {
     setTmdbKey(settings.tmdb_api_key ?? "");
@@ -34,7 +44,15 @@ export function SettingsPage() {
   useEffect(() => {
     api.listAddons().then(setAddons).catch(() => {});
     api.getSyncStatus().then(setSyncStatus).catch(() => {});
+    api.torrentStatus().then(setP2pStatus).catch(() => {});
+    api.torrentList().then(setP2pTorrents).catch(() => {});
   }, []);
+
+  const refreshP2p = async () => {
+    const [st, list] = await Promise.allSettled([api.torrentStatus(), api.torrentList()]);
+    if (st.status === "fulfilled") setP2pStatus(st.value);
+    if (list.status === "fulfilled") setP2pTorrents(list.value);
+  };
 
   const saveField = async (key: string, value: string) => {
     await updateSetting(key, value);
@@ -298,6 +316,96 @@ export function SettingsPage() {
               {settings.p2p_enabled === "false" ? "OFF" : "ON"}
             </Button>
           </Row>
+
+          {/* Local P2P Engine Management Panel */}
+          <div className="mt-1 flex flex-col gap-3 rounded-xl border border-white/10 bg-black/25 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-semibold text-white">Local P2P Engine (No Real-Debrid Needed)</p>
+                <p className="text-xs text-white/55">
+                  {p2pStatus?.message ?? "Ready — starts automatically when you play a Torrent/Magnet stream."}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" onClick={refreshP2p}>
+                  Refresh
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={async () => {
+                    try {
+                      const bytes = await api.torrentClearCache();
+                      const mb = (bytes / (1024 * 1024)).toFixed(1);
+                      toast.success(`Cleared P2P cache (${mb} MB freed)`);
+                      await refreshP2p();
+                    } catch (e) {
+                      toast.error(String(e));
+                    }
+                  }}
+                >
+                  Clear P2P Cache
+                </Button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Input
+                className="min-w-[220px] flex-1"
+                placeholder="Test magnet:?xt=urn:btih:... or infoHash"
+                value={p2pMagnet}
+                onValueChange={setP2pMagnet}
+              />
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={async () => {
+                  if (!p2pMagnet.trim()) return;
+                  try {
+                    const res = await api.torrentPlay(p2pMagnet.trim());
+                    toast.success(`Streaming ready: ${res.filename}`);
+                    setP2pMagnet("");
+                    await refreshP2p();
+                  } catch (e) {
+                    toast.error(String(e));
+                  }
+                }}
+              >
+                Start Local Stream
+              </Button>
+            </div>
+
+            {p2pTorrents.length > 0 && (
+              <div className="grid gap-2">
+                {p2pTorrents.map((tr) => (
+                  <div
+                    key={tr.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-semibold text-white">{tr.name}</p>
+                      <p className="text-white/50">
+                        {tr.state} • {tr.progress_percent.toFixed(1)}% • {tr.download_mbps.toFixed(2)} Mbps
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={async () => {
+                        try {
+                          await api.torrentRemove(tr.id, true);
+                          toast.success("Removed torrent & deleted temp files");
+                          await refreshP2p();
+                        } catch (e) {
+                          toast.error(String(e));
+                        }
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

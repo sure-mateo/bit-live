@@ -11,7 +11,9 @@ use crate::services::sync::{self, SyncStatus};
 use crate::services::tmdb::{
     self, TmdbDetail, TmdbEpisode, TmdbGenre, TmdbListResponse,
 };
-use crate::services::torrent::{TorrentEngineStatus, TorrentService, TorrentStreamResponse};
+use crate::services::torrent::{
+    TorrentEngineStatus, TorrentItemInfo, TorrentService, TorrentStreamResponse,
+};
 use crate::services::updater::{self, LiveEventConfig, UpdateCheckResult};
 use chrono::Utc;
 use std::collections::HashMap;
@@ -457,4 +459,23 @@ pub async fn torrent_play(
         ));
     }
     state.torrent.play_magnet(&info_hash, file_idx).await
+}
+
+#[tauri::command]
+pub async fn torrent_list(state: State<'_, AppState>) -> AppResult<Vec<TorrentItemInfo>> {
+    Ok(state.torrent.list_torrents().await)
+}
+
+#[tauri::command]
+pub async fn torrent_remove(
+    state: State<'_, AppState>,
+    id: usize,
+    delete_files: Option<bool>,
+) -> AppResult<()> {
+    state.torrent.remove_torrent(id, delete_files.unwrap_or(true)).await
+}
+
+#[tauri::command]
+pub async fn torrent_clear_cache(state: State<'_, AppState>) -> AppResult<u64> {
+    state.torrent.clear_cache().await
 }

@@ -108,6 +108,9 @@ pub fn run() {
             commands::fetch_live_event,
             commands::torrent_status,
             commands::torrent_play,
+            commands::torrent_list,
+            commands::torrent_remove,
+            commands::torrent_clear_cache,
         ])
         .run(tauri::generate_context!())
         .expect("error while running BIT LIVE");

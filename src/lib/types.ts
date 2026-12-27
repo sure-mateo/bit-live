@@ -284,6 +284,18 @@ export interface TorrentEngineStatus {
   message: string;
 }
 
+export interface TorrentItemInfo {
+  id: number;
+  name: string;
+  info_hash: string;
+  state: string;
+  progress_percent: number;
+  progress_bytes: number;
+  total_bytes: number;
+  download_mbps: number;
+  finished: boolean;
+}
+
 export interface LiveEventConfig {
   id: string;
   active: boolean;
