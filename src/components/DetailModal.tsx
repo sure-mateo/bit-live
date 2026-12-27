@@ -43,6 +43,7 @@ export function DetailModal({
   const [episodes, setEpisodes] = useState<TmdbEpisode[]>([]);
   const [streams, setStreams] = useState<StremioStream[]>([]);
   const [streamFilter, setStreamFilter] = useState<"all" | "4k" | "1080p" | "720p">("all");
+  const [showAllStreams, setShowAllStreams] = useState(false);
   const [loadingStreams, setLoadingStreams] = useState(false);
   const [playlists, setPlaylists] = useState<{ id: string; name: string }[]>([]);
 
@@ -109,6 +110,7 @@ export function DetailModal({
       return;
     }
     setLoadingStreams(true);
+    setShowAllStreams(false);
     try {
       const contentType = mediaType === "tv" ? "series" : "movie";
       const stremioId =
@@ -158,29 +160,27 @@ export function DetailModal({
     } else if (stream.external_url) {
       openUrl(stream.external_url).catch(() => {});
     } else if (stream.info_hash) {
-      // Stremio-style local P2P streaming first (free, no Real-Debrid needed!)
-      toast("Starting local P2P stream (no Real-Debrid required)...");
-      try {
-        const res = await api.torrentPlay(
-          stream.info_hash,
-          stream.file_idx ?? undefined
-        );
-        onPlay({
-          key: ep
-            ? `series:${detail.id}:s${ep.season_number}:e${ep.episode_number}`
-            : `movie:${detail.id}`,
-          itemType: mediaType === "tv" ? "series" : "movie",
-          externalId: String(detail.id),
-          title: ep ? `${detail.title} — S${ep.season_number}E${ep.episode_number}` : detail.title,
-          subtitle: res.filename,
-          url: res.stream_url,
-          posterUrl: detail.poster_url,
-          season: ep?.season_number,
-          episode: ep?.episode_number,
-        });
-      } catch (e) {
-        toast.error(String(e));
-      }
+      // Open Player IMMEDIATELY with a Stremio-style loading screen while librqbit resolves metadata & buffers
+      const epKey = ep
+        ? `series:${detail.id}:s${ep.season_number}:e${ep.episode_number}`
+        : `movie:${detail.id}`;
+      const epTitle = ep
+        ? `${detail.title} — S${ep.season_number}E${ep.episode_number}`
+        : detail.title;
+      onPlay({
+        key: epKey,
+        itemType: mediaType === "tv" ? "series" : "movie",
+        externalId: String(detail.id),
+        title: epTitle,
+        subtitle: stream.title?.split("\n")[0]?.trim() || ep?.name || undefined,
+        url: "",
+        posterUrl: detail.poster_url,
+        backdropUrl: detail.backdrop_url,
+        infoHash: stream.info_hash,
+        fileIdx: stream.file_idx ?? undefined,
+        season: ep?.season_number,
+        episode: ep?.episode_number,
+      });
     }
   };
 
@@ -349,6 +349,8 @@ export function DetailModal({
                   if (/\bDV\b|Dolby.?Vision/i.test(combined)) flags.push("DV");
                   if (/HDR10\+/i.test(combined)) flags.push("HDR10+");
                   else if (/\bHDR\b/i.test(combined)) flags.push("HDR");
+                  const isHevc = /hevc|x265|h\.?265/i.test(combined);
+                  const isH264 = /x264|h\.?264|mp4/i.test(combined);
                   const seedMatch = combined.match(/👤\s*(\d+)/);
                   const sizeMatch = combined.match(/💾\s*([\d.,]+\s*[GMK]B)/i);
                   const srcMatch = combined.match(/⚙️\s*([^\n]+)/);
@@ -361,6 +363,9 @@ export function DetailModal({
                     raw: s,
                     res,
                     flags,
+                    isHevc,
+                    isH264,
+                    seedsNum: seedMatch ? Number(seedMatch[1]) : 0,
                     seeds: seedMatch?.[1] ?? null,
                     size: sizeMatch?.[1] ?? null,
                     source: srcMatch?.[1] ?? null,
@@ -368,37 +373,60 @@ export function DetailModal({
                   };
                 });
 
+                // Sort best working streams first (Web-ready H264/MP4 bonus + highest seeders)
+                parsed.sort((a, b) => {
+                  const scoreA = a.seedsNum + (a.isH264 ? 500 : 0) + (a.raw.url ? 5000 : 0);
+                  const scoreB = b.seedsNum + (b.isH264 ? 500 : 0) + (b.raw.url ? 5000 : 0);
+                  return scoreB - scoreA;
+                });
+
+                const counts = {
+                  all: parsed.length,
+                  "4k": parsed.filter((i) => i.res === "4K").length,
+                  "1080p": parsed.filter((i) => i.res === "1080p").length,
+                  "720p": parsed.filter((i) => i.res === "720p").length,
+                };
+
                 const filtered = parsed.filter((item) => {
                   if (streamFilter === "all") return true;
                   return item.res.toLowerCase() === streamFilter;
                 });
 
+                const visible = showAllStreams ? filtered : filtered.slice(0, 6);
+                const hiddenCount = Math.max(0, filtered.length - visible.length);
+
                 return (
                   <section className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h3 className="text-base font-bold text-white">
-                        {t("streams")} <span className="text-xs font-normal text-white/50">({filtered.length})</span>
+                        {t("streams")}{" "}
+                        <span className="text-xs font-normal text-white/50">
+                          (showing {visible.length} of {filtered.length})
+                        </span>
                       </h3>
                       <div className="flex flex-wrap gap-1.5">
                         {(["all", "4k", "1080p", "720p"] as const).map((f) => (
                           <button
                             key={f}
                             type="button"
-                            onClick={() => setStreamFilter(f)}
+                            onClick={() => {
+                              setStreamFilter(f);
+                              setShowAllStreams(false);
+                            }}
                             className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold uppercase transition ${
                               streamFilter === f
                                 ? "bg-sky-500 text-white"
                                 : "border border-white/10 bg-white/[0.05] text-white/70 hover:bg-white/10"
                             }`}
                           >
-                            {f}
+                            {f} ({counts[f]})
                           </button>
                         ))}
                       </div>
                     </div>
 
                     <div className="grid gap-2.5 sm:grid-cols-2">
-                      {filtered.map((item, i) => {
+                      {visible.map((item, i) => {
                         const resTone =
                           item.res === "4K"
                             ? "border-amber-400/35 bg-amber-500/15 text-amber-300"
@@ -419,6 +447,16 @@ export function DetailModal({
                                 <span className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${resTone}`}>
                                   {item.res}
                                 </span>
+                                {item.isH264 && (
+                                  <span className="rounded-md border border-emerald-400/30 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                                    Best Compat
+                                  </span>
+                                )}
+                                {item.isHevc && (
+                                  <span className="rounded-md border border-amber-400/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                                    HEVC
+                                  </span>
+                                )}
                                 {item.flags.map((fl) => (
                                   <span
                                     key={fl}
@@ -455,6 +493,19 @@ export function DetailModal({
                         );
                       })}
                     </div>
+
+                    {filtered.length > 6 && (
+                      <div className="flex justify-center pt-1">
+                        <Button
+                          size="sm"
+                          onClick={() => setShowAllStreams((prev) => !prev)}
+                        >
+                          {showAllStreams
+                            ? "Show Top 6 Only"
+                            : `Show All Streams (${hiddenCount} more)`}
+                        </Button>
+                      </div>
+                    )}
                   </section>
                 );
               })()}

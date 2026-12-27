@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Hls from "hls.js";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
@@ -13,7 +14,7 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Button, Select } from "@/components/ui";
 import { api } from "@/lib/tauri";
-import type { PlayerSource } from "@/lib/types";
+import type { PlayerSource, TorrentItemInfo } from "@/lib/types";
 
 interface PlayerModalProps {
   source: PlayerSource;
@@ -47,6 +48,13 @@ export function PlayerModal({
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
 
+  const [resolvedUrl, setResolvedUrl] = useState<string>(source.url || "");
+  const [resolvedName, setResolvedName] = useState<string>(source.subtitle || "");
+  const [bootingP2p, setBootingP2p] = useState<boolean>(!source.url && Boolean(source.infoHash));
+  const [buffering, setBuffering] = useState<boolean>(true);
+  const [p2pStats, setP2pStats] = useState<TorrentItemInfo | null>(null);
+  const [torrentId, setTorrentId] = useState<number | null>(null);
+
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
   const [volume, setVolume] = useState(1);
@@ -63,16 +71,69 @@ export function PlayerModal({
   const [showInfo, setShowInfo] = useState(false);
   const hideTimer = useRef<number | null>(null);
 
-  // Attach HLS.js or native source
+  // Step 1: If P2P infoHash was provided without a URL, resolve it right inside the player
+  useEffect(() => {
+    let active = true;
+    setError(null);
+    if (source.url) {
+      setResolvedUrl(source.url);
+      setResolvedName(source.subtitle || "");
+      setBootingP2p(false);
+      return;
+    }
+    if (!source.infoHash) return;
+
+    setBootingP2p(true);
+    setBuffering(true);
+    api
+      .torrentPlay(source.infoHash, source.fileIdx)
+      .then((res) => {
+        if (!active) return;
+        setTorrentId(res.torrent_id);
+        setResolvedUrl(res.stream_url);
+        setResolvedName(res.filename);
+        setBootingP2p(false);
+      })
+      .catch((e) => {
+        if (!active) return;
+        setBootingP2p(false);
+        setBuffering(false);
+        setError(`P2P engine error: ${String(e)}`);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [source.url, source.infoHash, source.fileIdx, source.subtitle]);
+
+  // Step 2: Poll live P2P download speed/progress while buffering or viewing Info
+  useEffect(() => {
+    if (!source.infoHash) return;
+    const timer = window.setInterval(() => {
+      api
+        .torrentList()
+        .then((list) => {
+          const match =
+            (torrentId !== null && list.find((t) => t.id === torrentId)) ||
+            list.find((t) => t.info_hash.toLowerCase() === source.infoHash?.toLowerCase());
+          if (match) setP2pStats(match);
+        })
+        .catch(() => {});
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [source.infoHash, torrentId]);
+
+  // Step 3: Attach HLS.js or native HTML5 video once resolvedUrl is ready
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !resolvedUrl) return;
 
     setError(null);
     setLevels([]);
     setAudioTracks([]);
+    setBuffering(true);
 
-    const isHls = source.url.includes(".m3u8") || source.isLive;
+    const isHls = resolvedUrl.includes(".m3u8") || Boolean(source.isLive);
 
     if (hlsRef.current) {
       hlsRef.current.destroy();
@@ -85,7 +146,7 @@ export function PlayerModal({
         lowLatencyMode: Boolean(source.isLive),
       });
       hlsRef.current = hls;
-      hls.loadSource(source.url);
+      hls.loadSource(resolvedUrl);
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
         setLevels(
@@ -112,12 +173,13 @@ export function PlayerModal({
           } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
             hls.recoverMediaError();
           } else {
+            setBuffering(false);
             setError(`Playback error: ${data.details}`);
           }
         }
       });
     } else {
-      video.src = source.url;
+      video.src = resolvedUrl;
       video.addEventListener(
         "loadedmetadata",
         () => {
@@ -132,11 +194,10 @@ export function PlayerModal({
 
     video.playbackRate = speed;
 
-    // Discord Rich Presence
     api
       .discordSetActivity(
         source.title,
-        source.isLive ? "Live TV" : source.subtitle || "Watching on BIT LIVE"
+        source.isLive ? "Live TV" : resolvedName || "Watching on BIT LIVE"
       )
       .catch(() => {});
 
@@ -148,11 +209,11 @@ export function PlayerModal({
       api.discordClear().catch(() => {});
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [source.url]);
+  }, [resolvedUrl]);
 
   // Save watch progress periodically
   useEffect(() => {
-    if (source.isLive) return;
+    if (source.isLive || !resolvedUrl) return;
     const timer = window.setInterval(() => {
       const video = videoRef.current;
       if (!video || !video.duration || video.currentTime < 3) return;
@@ -173,7 +234,7 @@ export function PlayerModal({
         .catch(() => {});
     }, 10000);
     return () => window.clearInterval(timer);
-  }, [source]);
+  }, [source, resolvedUrl]);
 
   // Keyboard & Remote shortcuts
   useEffect(() => {
@@ -208,7 +269,7 @@ export function PlayerModal({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, skipIntro, source.isLive]);
 
   const bumpControls = () => {
     setShowControls(true);
@@ -267,6 +328,10 @@ export function PlayerModal({
     }
   };
 
+  const isLocalStream = resolvedUrl.startsWith("http://127.0.0.1");
+  const isMkvOrHevc = /mkv|hevc|x265/i.test(resolvedName);
+  const showLoadingOverlay = (bootingP2p || (buffering && !playing)) && !error;
+
   return (
     <div
       ref={containerRef}
@@ -277,12 +342,25 @@ export function PlayerModal({
         ref={videoRef}
         className="h-full w-full bg-black object-contain"
         playsInline
-        crossOrigin="anonymous"
-        onPlay={() => setPlaying(true)}
+        crossOrigin={isLocalStream ? undefined : "anonymous"}
+        onPlay={() => {
+          setPlaying(true);
+          setBuffering(false);
+        }}
+        onCanPlay={() => setBuffering(false)}
+        onWaiting={() => setBuffering(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onDurationChange={(e) => setDuration(e.currentTarget.duration)}
-        onError={() => setError("Failed to play this source. Check the URL or media format.")}
+        onError={() => {
+          if (!resolvedUrl) return;
+          setBuffering(false);
+          setError(
+            isMkvOrHevc
+              ? "This MKV / HEVC stream codec is not supported by the built-in WebView player. Try an H.264 / MP4 stream or click Open Externally to play it in VLC."
+              : "Failed to play this source. Check the URL, codec, or open it in an external player like VLC."
+          );
+        }}
         onEnded={() => {
           onEnded?.();
           if (hasNextEpisode && onNextEpisode) onNextEpisode();
@@ -300,12 +378,63 @@ export function PlayerModal({
         ))}
       </video>
 
+      {/* Stremio-style Cinematic Loading Screen (Backdrop + Poster + Spinner + Live P2P Stats) */}
+      {showLoadingOverlay && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden bg-[#04060b]">
+          {(source.backdropUrl || source.posterUrl) && (
+            <img
+              src={source.backdropUrl || source.posterUrl || ""}
+              alt=""
+              className="absolute inset-0 h-full w-full scale-105 object-cover opacity-30"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-black/75" />
+
+          <div className="relative z-10 flex max-w-md flex-col items-center gap-5 px-6 text-center">
+            {source.posterUrl && (
+              <img
+                src={source.posterUrl}
+                alt={source.title}
+                className="h-44 w-30 rounded-2xl border border-white/15 object-cover shadow-2xl"
+              />
+            )}
+            <div className="flex flex-col gap-1">
+              <h2 className="text-xl font-extrabold text-white">{source.title}</h2>
+              {resolvedName && (
+                <p className="line-clamp-1 text-xs text-white/60">{resolvedName}</p>
+              )}
+            </div>
+            <div className="flex items-center gap-3">
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-sky-400" />
+              <span className="text-sm font-medium text-sky-300">
+                {bootingP2p
+                  ? "Connecting to peers & starting local stream…"
+                  : p2pStats
+                  ? `Buffering… ${p2pStats.progress_percent.toFixed(1)}% • ${p2pStats.download_mbps.toFixed(2)} Mbps`
+                  : "Buffering video…"}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Error Overlay with One-Click External Player */}
       {error && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/75 p-6">
-          <div className="pointer-events-auto max-w-md rounded-2xl border border-rose-500/40 bg-slate-950/90 p-6 text-center">
-            <p className="text-base font-semibold text-rose-300">{error}</p>
-            <p className="mt-2 truncate text-xs text-white/50">{source.url}</p>
-            <div className="mt-4 flex justify-center gap-2">
+        <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-black/80 p-6">
+          <div className="pointer-events-auto max-w-md rounded-3xl border border-rose-500/35 bg-[#0a101d] p-6 text-center shadow-2xl">
+            <p className="text-sm leading-relaxed font-semibold text-rose-200">{error}</p>
+            {resolvedUrl && (
+              <p className="mt-2 truncate text-[11px] text-white/45">{resolvedUrl}</p>
+            )}
+            <div className="mt-5 flex flex-wrap justify-center gap-2">
+              {resolvedUrl && (
+                <Button
+                  variant="primary"
+                  onClick={() => openUrl(resolvedUrl).catch(() => {})}
+                >
+                  Open in External Player (VLC)
+                </Button>
+              )}
               <Button onClick={onClose}>Close</Button>
             </div>
           </div>
@@ -314,15 +443,20 @@ export function PlayerModal({
 
       {/* Top Overlay */}
       <div
-        className={`absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-gradient-to-b from-black/85 to-transparent p-4 transition-opacity duration-200 ${
-          showControls ? "opacity-100" : "pointer-events-none opacity-0"
+        className={`absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 bg-gradient-to-b from-black/85 to-transparent p-4 transition-opacity duration-200 ${
+          showControls || showLoadingOverlay || error ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         <div className="min-w-0">
           <h2 className="truncate text-lg font-bold text-white">{source.title}</h2>
-          {source.subtitle && <p className="truncate text-xs text-white/70">{source.subtitle}</p>}
+          {resolvedName && <p className="truncate text-xs text-white/70">{resolvedName}</p>}
         </div>
         <div className="flex items-center gap-2">
+          {resolvedUrl && (
+            <Button size="md" onClick={() => openUrl(resolvedUrl).catch(() => {})}>
+              External Player
+            </Button>
+          )}
           <Button size="md" onClick={() => setShowInfo((v) => !v)}>
             Info
           </Button>
@@ -338,18 +472,23 @@ export function PlayerModal({
       </div>
 
       {showInfo && (
-        <div className="absolute end-4 top-20 z-20 w-80 max-w-[90vw] rounded-2xl border border-white/15 bg-black/85 p-3 text-xs text-white/80">
+        <div className="absolute end-4 top-20 z-30 w-80 max-w-[90vw] rounded-2xl border border-white/15 bg-black/90 p-3.5 text-xs text-white/80">
           <p className="font-semibold text-sky-300">Source Info</p>
-          <p className="mt-1">Type: {source.isLive ? "Live HLS" : source.itemType}</p>
+          <p className="mt-1">Type: {source.isLive ? "Live HLS" : source.infoHash ? "Local P2P Stream" : source.itemType}</p>
           <p className="mt-0.5">Speed: {speed}x</p>
-          <p className="mt-0.5 break-all text-white/55">{source.url}</p>
+          {p2pStats && (
+            <p className="mt-0.5 text-emerald-300">
+              P2P: {p2pStats.progress_percent.toFixed(1)}% • {p2pStats.download_mbps.toFixed(2)} Mbps
+            </p>
+          )}
+          <p className="mt-0.5 break-all text-white/55">{resolvedUrl || "Resolving…"}</p>
         </div>
       )}
 
       {/* Bottom Overlay */}
       <div
-        className={`absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 transition-opacity duration-200 ${
-          showControls ? "opacity-100" : "pointer-events-none opacity-0"
+        className={`absolute inset-x-0 bottom-0 z-30 flex flex-col gap-3 bg-gradient-to-t from-black/90 via-black/60 to-transparent p-4 transition-opacity duration-200 ${
+          showControls && !bootingP2p && !error ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       >
         {!source.isLive && (
@@ -377,7 +516,7 @@ export function PlayerModal({
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2" dir="ltr">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 p-1.5 backdrop-blur-md">
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/55 p-1.5">
             <Button size="sm" aria-label="Back 30s" onClick={() => seekBy(-30)}>
               <span className="text-xs font-semibold tabular-nums">-30s</span>
             </Button>
@@ -412,7 +551,6 @@ export function PlayerModal({
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Volume */}
             <Button
               size="md"
               aria-label={muted ? "Unmute" : "Mute"}
@@ -443,7 +581,6 @@ export function PlayerModal({
               className="h-1.5 w-20 cursor-pointer appearance-none rounded-full bg-white/25 accent-sky-400"
             />
 
-            {/* Speed */}
             {!source.isLive && (
               <Select
                 aria-label="Speed"
@@ -456,7 +593,6 @@ export function PlayerModal({
               />
             )}
 
-            {/* HLS Quality */}
             {levels.length > 0 && (
               <Select
                 aria-label="Quality"
@@ -469,7 +605,6 @@ export function PlayerModal({
               />
             )}
 
-            {/* Audio Track */}
             {audioTracks.length > 1 && (
               <Select
                 aria-label="Audio"
@@ -482,7 +617,6 @@ export function PlayerModal({
               />
             )}
 
-            {/* Subtitles */}
             {(source.subtitles ?? []).length > 0 && (
               <Select
                 aria-label="Subtitles"

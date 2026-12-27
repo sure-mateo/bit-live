@@ -316,6 +316,9 @@ export interface PlayerSource {
   subtitle?: string;
   url: string;
   posterUrl?: string | null;
+  backdropUrl?: string | null;
+  infoHash?: string;
+  fileIdx?: number;
   season?: number;
   episode?: number;
   startAtSecs?: number;

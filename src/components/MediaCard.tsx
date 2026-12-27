@@ -27,10 +27,10 @@ export const MediaCard = memo(function MediaCard({
     <button
       type="button"
       onClick={onClick}
-      className="group flex w-full cursor-pointer flex-col gap-2 text-start outline-none"
+      className="group flex w-full cursor-pointer flex-col gap-2 text-start outline-none focus-visible:outline-none"
     >
       <div
-        className={`relative w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0d1424] shadow-[0_8px_24px_rgba(0,0,0,0.38)] transition-all duration-200 group-hover:-translate-y-1.5 group-hover:border-sky-400/50 group-hover:shadow-[0_14px_32px_rgba(14,165,233,0.18)] group-focus-visible:border-sky-400 ${
+        className={`relative w-full overflow-hidden rounded-2xl bg-[#0d1424] shadow-[0_8px_24px_rgba(0,0,0,0.38)] ring-1 ring-inset ring-white/[0.08] transition-all duration-200 group-hover:-translate-y-1 group-hover:ring-2 group-hover:ring-sky-400/70 group-hover:shadow-[0_14px_30px_rgba(14,165,233,0.18)] group-focus-visible:ring-2 group-focus-visible:ring-sky-400 ${
           aspect === "landscape" ? "aspect-video" : "aspect-[2/3]"
         }`}
       >

@@ -130,7 +130,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
       {progress.length > 0 && (
         <section className="flex flex-col gap-3">
           <RowHeader title={t("continueWatching")} onSeeAll={() => onNavigate("library")} />
-          <div className="bit-row flex gap-4 overflow-x-auto pb-1">
+          <div className="bit-row flex gap-4 overflow-x-auto py-2">
             {progress.slice(0, 10).map((p) => {
               const pct = p.duration_secs > 0 ? (p.position_secs / p.duration_secs) * 100 : 0;
               return (
@@ -157,7 +157,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
       {trendingMovies.length > 0 && (
         <section className="flex flex-col gap-3">
           <RowHeader title={t("trendingMovies")} onSeeAll={() => onNavigate("movies")} />
-          <div className="bit-row flex gap-4 overflow-x-auto pb-1">
+          <div className="bit-row flex gap-4 overflow-x-auto py-2">
             {trendingMovies.map((m) => (
               <div key={m.id} className="w-[150px] shrink-0 sm:w-[175px]">
                 <MediaCard
@@ -177,7 +177,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
       {trendingSeries.length > 0 && (
         <section className="flex flex-col gap-3">
           <RowHeader title={t("trendingSeries")} onSeeAll={() => onNavigate("series")} />
-          <div className="bit-row flex gap-4 overflow-x-auto pb-1">
+          <div className="bit-row flex gap-4 overflow-x-auto py-2">
             {trendingSeries.map((s) => (
               <div key={s.id} className="w-[150px] shrink-0 sm:w-[175px]">
                 <MediaCard
@@ -197,7 +197,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
       {topRated.length > 0 && (
         <section className="flex flex-col gap-3">
           <RowHeader title={t("topRated")} onSeeAll={() => onNavigate("movies")} />
-          <div className="bit-row flex gap-4 overflow-x-auto pb-1">
+          <div className="bit-row flex gap-4 overflow-x-auto py-2">
             {topRated.map((m) => (
               <div key={m.id} className="w-[150px] shrink-0 sm:w-[175px]">
                 <MediaCard
