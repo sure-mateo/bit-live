@@ -138,9 +138,9 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-9 px-4 sm:px-6 lg:px-10">
         {/* Continue Watching — Wide Landscape Cards (16:9) */}
         {progress.length > 0 && (
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-1.5">
             <RowHeader title={t("continueWatching")} onSeeAll={() => onNavigate("library")} />
-            <div className="bit-row flex gap-4 overflow-x-auto py-2">
+            <div className="bit-row -mx-1 flex gap-4 overflow-x-auto px-1 pb-3 pt-4">
               {progress.slice(0, 10).map((p) => {
                 const pct = p.duration_secs > 0 ? (p.position_secs / p.duration_secs) * 100 : 0;
                 return (
@@ -164,20 +164,36 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
           </section>
         )}
 
-        {/* Top 10 Today — Giant Outlined Numbers + Portrait Posters */}
+        {/* Top 10 Today — Crisp SVG Outlined Numbers aligned strictly to Poster height */}
         {topRated.length > 0 && (
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-1.5">
             <RowHeader title="Top 10" onSeeAll={() => onNavigate("movies")} />
-            <div className="bit-row flex gap-5 overflow-x-auto py-2">
+            <div className="bit-row -mx-1 flex gap-6 overflow-x-auto px-2 pb-3 pt-4">
               {topRated.slice(0, 10).map((m, idx) => (
                 <div
                   key={m.id}
                   onClick={() => onSelectMedia("movie", m.id)}
-                  className="group relative flex shrink-0 cursor-pointer items-end"
+                  className="group relative flex shrink-0 cursor-pointer items-start"
                 >
-                  <span className="bit-top10-num -me-5 z-0 transition-all duration-200">
-                    {idx + 1}
-                  </span>
+                  {/* Number container matches poster height ONLY so it never overlaps title/year */}
+                  <div className="relative -me-4 flex h-[202px] w-[72px] shrink-0 items-end justify-end sm:h-[232px] sm:w-[86px]">
+                    <svg
+                      viewBox={idx === 9 ? "0 0 132 140" : "0 0 92 140"}
+                      className={`bit-top10-svg h-[126px] sm:h-[146px] ${
+                        idx === 9 ? "w-[110px] sm:w-[126px]" : "w-[78px] sm:w-[92px]"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <text
+                        x={idx === 9 ? "128" : "86"}
+                        y="128"
+                        textAnchor="end"
+                        fontSize={idx === 9 ? "118" : "138"}
+                      >
+                        {idx + 1}
+                      </text>
+                    </svg>
+                  </div>
                   <div className="relative z-10 w-[135px] sm:w-[155px]">
                     <MediaCard
                       title={m.title}
@@ -195,9 +211,9 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
 
         {/* Trending Movies — Portrait Posters */}
         {trendingMovies.length > 0 && (
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-1.5">
             <RowHeader title={t("trendingMovies")} onSeeAll={() => onNavigate("movies")} />
-            <div className="bit-row flex gap-4 overflow-x-auto py-2">
+            <div className="bit-row -mx-1 flex gap-4 overflow-x-auto px-1 pb-3 pt-4">
               {trendingMovies.slice(1).map((m) => (
                 <div key={m.id} className="w-[148px] shrink-0 sm:w-[172px]">
                   <MediaCard
@@ -215,9 +231,9 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
 
         {/* Trending Series — Portrait Posters */}
         {trendingSeries.length > 0 && (
-          <section className="flex flex-col gap-3">
+          <section className="flex flex-col gap-1.5">
             <RowHeader title={t("trendingSeries")} onSeeAll={() => onNavigate("series")} />
-            <div className="bit-row flex gap-4 overflow-x-auto py-2">
+            <div className="bit-row -mx-1 flex gap-4 overflow-x-auto px-1 pb-3 pt-4">
               {trendingSeries.map((s) => (
                 <div key={s.id} className="w-[148px] shrink-0 sm:w-[172px]">
                   <MediaCard

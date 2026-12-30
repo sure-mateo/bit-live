@@ -211,7 +211,22 @@ mod inner {
             let magnet = if info_hash_or_magnet.trim().starts_with("magnet:") {
                 info_hash_or_magnet.trim().to_string()
             } else {
-                format!("magnet:?xt=urn:btih:{}", info_hash_or_magnet.trim())
+                // Include reliable public announce trackers so peer discovery is much faster than DHT-only
+                let hash = info_hash_or_magnet.trim();
+                const TRACKERS: &[&str] = &[
+                    "udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce",
+                    "udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
+                    "udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce",
+                    "udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce",
+                    "udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
+                    "http%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce",
+                ];
+                let mut url = format!("magnet:?xt=urn:btih:{}", hash);
+                for tr in TRACKERS {
+                    url.push_str("&tr=");
+                    url.push_str(tr);
+                }
+                url
             };
 
             let add_resp = session
@@ -233,8 +248,27 @@ mod inner {
                 }
             };
 
-            // Wait briefly for metadata so we can pick the video file
-            let _ = handle.wait_until_initialized().await;
+            // Bound metadata wait so dead/low-seeder torrents fail clearly instead of hanging silently forever
+            match tokio::time::timeout(
+                std::time::Duration::from_secs(35),
+                handle.wait_until_initialized(),
+            )
+            .await
+            {
+                Ok(Ok(())) => {}
+                Ok(Err(e)) => {
+                    return Err(AppError::External(format!(
+                        "Failed to fetch torrent metadata: {}",
+                        e
+                    )));
+                }
+                Err(_) => {
+                    let _ = session.delete(torrent_id.into(), false).await;
+                    return Err(AppError::External(
+                        "Timed out waiting for peers (35s). This torrent has too few active seeders right now — please pick another stream with more seeders.".into(),
+                    ));
+                }
+            }
 
             let (file_idx, filename) = handle
                 .with_metadata(|meta| {

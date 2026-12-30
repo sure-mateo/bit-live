@@ -4,9 +4,11 @@ node_modules/
 .pnp.js
 
 # Build outputs
-dist/
-dist-ssr/
+/dist/
+/dist-ssr/
 src-tauri/target/
+installer/src-tauri/target/
+installer/src-tauri/gen/
 
 # Local / editor
 .vscode/

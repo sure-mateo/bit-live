@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BIT LIVE Setup</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <!-- Custom Frameless Draggable Title Bar -->
+      <header class="titlebar" data-tauri-drag-region>
+        <div class="brand" data-tauri-drag-region>
+          <img src="logo.png" alt="BIT LIVE" class="logo" />
+          <span class="wordmark">BIT LIVE</span>
+          <span class="setup-tag" data-i18n="setupTag">SETUP</span>
+        </div>
+        <div class="win-controls">
+          <button id="langBtn" class="lang-btn" type="button" title="Language">عربي</button>
+          <button id="minBtn" class="win-btn" type="button" aria-label="Minimize">−</button>
+          <button id="closeBtn" class="win-btn close" type="button" aria-label="Close">×</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Hero Status Card -->
+        <section class="hero-card">
+          <div class="hero-top">
+            <div>
+              <div id="statusBadge" class="status-badge loading" data-i18n="checking">Checking GitHub…</div>
+              <h1 id="heroTitle" data-i18n="titleLoading">Preparing BIT LIVE Setup</h1>
+              <p id="heroSubtitle" class="subtitle" data-i18n="subtitleLoading">
+                Detecting installed version and latest release.
+              </p>
+            </div>
+            <img src="logo.png" alt="" class="hero-logo" />
+          </div>
+
+          <div id="versionRow" class="version-row hidden">
+            <div class="ver-box">
+              <span class="ver-label" data-i18n="installedLabel">Installed</span>
+              <span id="installedVer" class="ver-value">—</span>
+            </div>
+            <span class="ver-arrow">→</span>
+            <div class="ver-box accent">
+              <span class="ver-label" data-i18n="latestLabel">Latest</span>
+              <span id="latestVer" class="ver-value">—</span>
+            </div>
+            <div class="ver-box size-box">
+              <span class="ver-label" data-i18n="sizeLabel">Size</span>
+              <span id="assetSize" class="ver-value">—</span>
+            </div>
+          </div>
+
+          <details id="notesWrap" class="notes hidden">
+            <summary data-i18n="releaseNotes">Release notes</summary>
+            <pre id="releaseNotes"></pre>
+          </details>
+        </section>
+
+        <!-- Error Banner -->
+        <div id="errorBox" class="error-box hidden"></div>
+
+        <!-- Mode Tabs (Install / Update vs Uninstall) -->
+        <div id="modeTabs" class="mode-tabs hidden">
+          <button id="tabInstall" class="mode-tab active" type="button" data-i18n="tabUpdate">
+            Install / Update
+          </button>
+          <button id="tabUninstall" class="mode-tab" type="button" data-i18n="tabUninstall">
+            Uninstall
+          </button>
+        </div>
+
+        <!-- Install / Update Options -->
+        <section id="optionsPanel" class="panel">
+          <div class="panel-title" data-i18n="optionsTitle">Options</div>
+
+          <label class="option-row">
+            <div>
+              <div class="opt-label" data-i18n="keepDataLabel">Keep my data (Recommended)</div>
+              <div class="opt-desc" data-i18n="keepDataDesc">
+                Preserves your library, favorites, watch history, playlists &amp; settings.
+              </div>
+            </div>
+            <input id="optKeepData" type="checkbox" class="toggle" checked />
+          </label>
+
+          <label class="option-row">
+            <div>
+              <div class="opt-label" data-i18n="clearCacheLabel">Clear P2P &amp; video cache</div>
+              <div class="opt-desc" data-i18n="clearCacheDesc">
+                Frees temporary downloaded torrent cache files.
+              </div>
+            </div>
+            <input id="optClearCache" type="checkbox" class="toggle" />
+          </label>
+
+          <label class="option-row">
+            <div>
+              <div class="opt-label" data-i18n="desktopLabel">Create Desktop shortcut</div>
+              <div class="opt-desc" data-i18n="desktopDesc">Places a quick launch icon on your Desktop.</div>
+            </div>
+            <input id="optDesktop" type="checkbox" class="toggle" checked />
+          </label>
+
+          <label class="option-row">
+            <div>
+              <div class="opt-label" data-i18n="startMenuLabel">Create Start Menu shortcut</div>
+              <div class="opt-desc" data-i18n="startMenuDesc">Adds BIT LIVE to Windows Start Menu.</div>
+            </div>
+            <input id="optStartMenu" type="checkbox" class="toggle" checked />
+          </label>
+
+          <label class="option-row">
+            <div>
+              <div class="opt-label" data-i18n="launchLabel">Launch BIT LIVE when done</div>
+              <div class="opt-desc" data-i18n="launchDesc">Starts the app automatically after install or update.</div>
+            </div>
+            <input id="optLaunch" type="checkbox" class="toggle" checked />
+          </label>
+
+          <div class="folder-field">
+            <label for="installDir" class="opt-label" data-i18n="folderLabel">Install folder</label>
+            <input id="installDir" type="text" class="text-input" spellcheck="false" />
+          </div>
+        </section>
+
+        <!-- Uninstall Options -->
+        <section id="uninstallPanel" class="panel hidden">
+          <div class="panel-title danger" data-i18n="uninstallTitle">Uninstall BIT LIVE</div>
+
+          <label class="option-row">
+            <div>
+              <div class="opt-label" data-i18n="deleteDataLabel">Delete all user data</div>
+              <div class="opt-desc" data-i18n="deleteDataDesc">
+                Permanently removes your SQLite database, favorites, watchlist, history &amp; settings.
+              </div>
+            </div>
+            <input id="optDeleteData" type="checkbox" class="toggle danger" />
+          </label>
+
+          <label class="option-row">
+            <div>
+              <div class="opt-label" data-i18n="clearCacheLabel2">Clear P2P &amp; video cache</div>
+              <div class="opt-desc" data-i18n="clearCacheDesc2">
+                Removes temporary stream &amp; torrent files.
+              </div>
+            </div>
+            <input id="optUninstallCache" type="checkbox" class="toggle" checked />
+          </label>
+        </section>
+
+        <!-- Live Progress Section -->
+        <section id="progressPanel" class="panel hidden">
+          <div class="progress-head">
+            <span id="progressStage" class="progress-stage">Step 1/4</span>
+            <span id="progressPct" class="progress-pct">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progressBar" class="progress-bar" style="width: 0%"></div>
+          </div>
+          <div class="progress-meta">
+            <span id="progressMsg">Starting…</span>
+            <span id="progressStats"></span>
+          </div>
+        </section>
+      </main>
+
+      <!-- Action Footer -->
+      <footer class="footer">
+        <button id="secondaryBtn" class="btn secondary hidden" type="button">Launch</button>
+        <button id="primaryBtn" class="btn primary" type="button" disabled data-i18n="checking">
+          Checking GitHub…
+        </button>
+      </footer>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

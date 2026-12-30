@@ -54,6 +54,7 @@ export function PlayerModal({
   const [buffering, setBuffering] = useState<boolean>(true);
   const [p2pStats, setP2pStats] = useState<TorrentItemInfo | null>(null);
   const [torrentId, setTorrentId] = useState<number | null>(null);
+  const [elapsedSecs, setElapsedSecs] = useState<number>(0);
 
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -332,6 +333,24 @@ export function PlayerModal({
   const isMkvOrHevc = /mkv|hevc|x265/i.test(resolvedName);
   const showLoadingOverlay = (bootingP2p || (buffering && !playing)) && !error;
 
+  // Live elapsed timer while loading/buffering so user always knows the app is actively working
+  useEffect(() => {
+    if (!showLoadingOverlay) {
+      setElapsedSecs(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setElapsedSecs((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [showLoadingOverlay]);
+
+  const loadingStage = bootingP2p
+    ? p2pStats
+      ? { step: "2/3", label: "Fetching metadata from peers…" }
+      : { step: "1/3", label: "Connecting to DHT & trackers…" }
+    : { step: "3/3", label: "Buffering video stream…" };
+
   return (
     <div
       ref={containerRef}
@@ -378,19 +397,19 @@ export function PlayerModal({
         ))}
       </video>
 
-      {/* Stremio-style Cinematic Loading Screen (Backdrop + Poster + Spinner + Live P2P Stats) */}
+      {/* Stremio-style Cinematic Loading Screen (Backdrop + Poster + Stage Stepper + Elapsed Timer + Live P2P Stats + Cancel) */}
       {showLoadingOverlay && (
-        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden bg-[#04060b]">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden bg-[#04060b]">
           {(source.backdropUrl || source.posterUrl) && (
             <img
               src={source.backdropUrl || source.posterUrl || ""}
               alt=""
-              className="absolute inset-0 h-full w-full scale-105 object-cover opacity-30"
+              className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-30"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/65 to-black/75" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/65 to-black/75" />
 
-          <div className="relative z-10 flex max-w-md flex-col items-center gap-5 px-6 text-center">
+          <div className="relative z-10 flex max-w-md flex-col items-center gap-4 px-6 text-center">
             {source.posterUrl && (
               <img
                 src={source.posterUrl}
@@ -404,15 +423,46 @@ export function PlayerModal({
                 <p className="line-clamp-1 text-xs text-white/60">{resolvedName}</p>
               )}
             </div>
-            <div className="flex items-center gap-3">
-              <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-sky-400" />
+
+            <div className="flex items-center gap-3 rounded-full border border-white/10 bg-black/55 px-4 py-2">
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/20 border-t-sky-400" />
               <span className="text-sm font-medium text-sky-300">
-                {bootingP2p
-                  ? "Connecting to peers & starting local stream…"
-                  : p2pStats
-                  ? `Buffering… ${p2pStats.progress_percent.toFixed(1)}% • ${p2pStats.download_mbps.toFixed(2)} Mbps`
-                  : "Buffering video…"}
+                {source.infoHash ? `${loadingStage.step} ${loadingStage.label}` : "Buffering video…"}
               </span>
+              <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-white/75">
+                {elapsedSecs}s
+              </span>
+            </div>
+
+            {source.infoHash && p2pStats && (
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold text-white/70">
+                <span className="rounded-full bg-white/10 px-2.5 py-1">
+                  State: <span className="text-white">{p2pStats.state}</span>
+                </span>
+                <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-300 tabular-nums">
+                  {p2pStats.progress_percent.toFixed(1)}% • {p2pStats.download_mbps.toFixed(2)} Mbps
+                </span>
+              </div>
+            )}
+
+            {source.infoHash && bootingP2p && elapsedSecs >= 10 && (
+              <p className="max-w-sm rounded-2xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2 text-xs leading-relaxed text-amber-200">
+                Taking longer than usual — waiting for active seeders. Auto-timeout at 35s, or cancel now to try another stream.
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {resolvedUrl && (
+                <Button
+                  size="sm"
+                  onClick={() => openUrl(resolvedUrl).catch(() => {})}
+                >
+                  Open in External Player
+                </Button>
+              )}
+              <Button size="sm" onClick={onClose}>
+                Cancel & Choose Another Stream
+              </Button>
             </div>
           </div>
         </div>

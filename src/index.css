@@ -43,20 +43,28 @@ body,
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Giant outlined rank number for Top 10 row */
-.bit-top10-num {
-  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  font-size: clamp(5.8rem, 9vw, 8.2rem);
-  font-weight: 900;
-  line-height: 0.82;
-  color: #050810;
-  -webkit-text-stroke: 2.5px rgba(226, 232, 240, 0.55);
+/* Giant outlined SVG rank number for Top 10 row — zero font-stroke artifacts */
+.bit-top10-svg {
+  overflow: visible;
   user-select: none;
-  letter-spacing: -0.06em;
+  pointer-events: none;
 }
 
-.group:hover .bit-top10-num {
-  -webkit-text-stroke-color: rgba(56, 189, 248, 0.85);
+.bit-top10-svg text {
+  font-family: "Inter", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  font-weight: 900;
+  fill: #060912;
+  stroke: rgba(203, 213, 225, 0.58);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  paint-order: stroke fill;
+  transition: stroke 180ms ease, fill 180ms ease;
+}
+
+.group:hover .bit-top10-svg text {
+  stroke: rgba(56, 189, 248, 0.92);
+  fill: #071222;
 }
 
 /* Safe area handling for Android / notched phones */
@@ -143,11 +151,7 @@ body,
   animation: bitToastIn 150ms ease-out;
 }
 
-/* Offscreen card optimization */
+/* Offscreen image optimization (avoid content-visibility on buttons so hover lifts/rings never clip) */
 main img {
   content-visibility: auto;
-}
-button.group {
-  content-visibility: auto;
-  contain-intrinsic-size: 180px 270px;
 }
