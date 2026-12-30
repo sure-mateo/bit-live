@@ -50,8 +50,14 @@ fn pick_platform_asset(assets: &[Value]) -> Option<(String, String, u64)> {
         let lower = name.to_lowercase();
 
         #[cfg(target_os = "windows")]
-        let score = if lower.ends_with("-setup.exe") || lower.ends_with(".exe") {
+        let score = if lower == "bit-live-setup.exe" {
+            120
+        } else if lower.contains("setup") && lower.ends_with(".exe") {
             100
+        } else if lower.contains("portable") && lower.ends_with(".exe") {
+            20
+        } else if lower.ends_with(".exe") {
+            90
         } else if lower.ends_with(".msi") {
             80
         } else {
@@ -93,6 +99,22 @@ fn pick_platform_asset(assets: &[Value]) -> Option<(String, String, u64)> {
     }
     candidates.sort_by(|a, b| b.0.cmp(&a.0));
     candidates.into_iter().next().map(|(_, n, u, s)| (n, u, s))
+}
+
+fn parse_semver(v: &str) -> (u64, u64, u64) {
+    let clean = v.trim().trim_start_matches('v');
+    let mut parts = clean.split('.').map(|p| {
+        p.chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect::<String>()
+            .parse::<u64>()
+            .unwrap_or(0)
+    });
+    (
+        parts.next().unwrap_or(0),
+        parts.next().unwrap_or(0),
+        parts.next().unwrap_or(0),
+    )
 }
 
 pub async fn check_updates(db: &Database, repo_slug: Option<&str>) -> AppResult<UpdateCheckResult> {
@@ -149,7 +171,7 @@ pub async fn check_updates(db: &Database, repo_slug: Option<&str>) -> AppResult<
             .unwrap_or("")
             .trim_start_matches('v')
             .to_string();
-        let update_available = !tag.is_empty() && tag != current;
+        let update_available = !tag.is_empty() && parse_semver(&tag) > parse_semver(&current);
         let assets = rel
             .get("assets")
             .and_then(|x| x.as_array())
@@ -272,6 +294,12 @@ pub async fn download_and_install_update(
     #[cfg(target_os = "macos")]
     {
         let _ = std::process::Command::new("open").arg(&path_str).spawn();
+    }
+
+    #[cfg(target_os = "android")]
+    {
+        use tauri_plugin_opener::OpenerExt;
+        let _ = app.opener().open_url(asset_url, None::<&str>);
     }
 
     let _ = app.emit(

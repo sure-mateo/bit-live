@@ -92,6 +92,13 @@ function BitLiveShell() {
 
   const handleInAppUpdate = async () => {
     if (!updateInfo) return;
+    if (isMobilePlatform && updateInfo.asset_url) {
+      // Android blocks silent background APK installs; trigger the direct signed APK download
+      // in-place so Android's package installer updates the app while keeping all SQLite data.
+      openUrl(updateInfo.asset_url).catch(() => {});
+      toast.success("Downloading the latest signed APK — tap it when finished to update (your data stays safe).");
+      return;
+    }
     if (updateInfo.asset_url && updateInfo.asset_name) {
       setDownloadingUpdate(true);
       setUpdateProgress(0);
