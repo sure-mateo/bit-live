@@ -48,8 +48,21 @@ async function loadLatestRelease() {
     document.getElementById("release-meta").textContent =
       `Showing assets for ${data.tag_name} — published ${new Date(data.published_at).toLocaleDateString()}`;
 
+    const windowsAssets = assets
+      .filter((a) => a.name.endsWith(".exe") || a.name.endsWith(".msi"))
+      .sort((a, b) => {
+        const rank = (name) => {
+          const n = name.toLowerCase();
+          if (n === "bit-live-setup.exe") return 0;
+          if (n.includes("portable")) return 1;
+          if (n.endsWith(".exe")) return 2;
+          return 3;
+        };
+        return rank(a.name) - rank(b.name);
+      });
+
     const groups = {
-      windows: assets.filter((a) => a.name.endsWith(".exe") || a.name.endsWith(".msi")),
+      windows: windowsAssets,
       android: assets.filter((a) => a.name.endsWith(".apk")),
       macos: assets.filter((a) => a.name.endsWith(".dmg") || a.name.endsWith(".app.tar.gz")),
       linux: assets.filter(
@@ -58,7 +71,10 @@ async function loadLatestRelease() {
     };
 
     const labelFor = (name) => {
-      if (name.endsWith(".exe")) return "Installer (.exe)";
+      const n = name.toLowerCase();
+      if (n === "bit-live-setup.exe") return "Custom Setup (Recommended)";
+      if (n.includes("portable")) return "Portable (.exe)";
+      if (name.endsWith(".exe")) return "Standard Installer (.exe)";
       if (name.endsWith(".msi")) return "MSI Package (.msi)";
       if (name.endsWith(".apk")) return "Signed APK (.apk)";
       if (name.endsWith(".dmg")) return "Disk Image (.dmg)";
@@ -88,7 +104,10 @@ async function loadLatestRelease() {
     const primaryBtn = document.getElementById("primary-dl-btn");
     if (best) {
       primaryBtn.href = best.browser_download_url;
-      primaryBtn.textContent = `Download ${data.tag_name} for ${osNames[os]}`;
+      primaryBtn.textContent =
+        os === "windows" && best.name.toLowerCase() === "bit-live-setup.exe"
+          ? `Download ${data.tag_name} Setup (Windows)`
+          : `Download ${data.tag_name} for ${osNames[os]}`;
     } else {
       primaryBtn.href = data.html_url || RELEASES_PAGE;
       primaryBtn.textContent = `Download ${data.tag_name}`;
