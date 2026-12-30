@@ -206,25 +206,44 @@ mod inner {
             &self,
             info_hash_or_magnet: &str,
             preferred_file_idx: Option<usize>,
+            extra_sources: Option<Vec<String>>,
         ) -> AppResult<TorrentStreamResponse> {
             let (session, port) = self.ensure_started().await?;
             let magnet = if info_hash_or_magnet.trim().starts_with("magnet:") {
                 info_hash_or_magnet.trim().to_string()
             } else {
-                // Include reliable public announce trackers so peer discovery is much faster than DHT-only
+                // Merge Stremio/Torrentio trackers + reliable public announce trackers
                 let hash = info_hash_or_magnet.trim();
-                const TRACKERS: &[&str] = &[
-                    "udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce",
-                    "udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce",
-                    "udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce",
-                    "udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce",
-                    "udp%3A%2F%2Ftracker.tiny-vps.com%3A6969%2Fannounce",
-                    "http%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce",
-                ];
+                let mut seen = std::collections::HashSet::new();
                 let mut url = format!("magnet:?xt=urn:btih:{}", hash);
-                for tr in TRACKERS {
-                    url.push_str("&tr=");
-                    url.push_str(tr);
+
+                if let Some(sources) = extra_sources {
+                    for s in sources {
+                        if let Some(tr) = s.strip_prefix("tracker:") {
+                            let tr = tr.trim();
+                            if !tr.is_empty() && seen.insert(tr.to_string()) {
+                                url.push_str("&tr=");
+                                url.push_str(&urlencoding::encode(tr));
+                            }
+                        }
+                    }
+                }
+
+                const DEFAULT_TRACKERS: &[&str] = &[
+                    "udp://tracker.opentrackr.org:1337/announce",
+                    "udp://open.stealth.si:80/announce",
+                    "udp://tracker.torrent.eu.org:451/announce",
+                    "udp://exodus.desync.com:6969/announce",
+                    "udp://tracker.tiny-vps.com:6969/announce",
+                    "udp://tracker.openbittorrent.com:6969/announce",
+                    "udp://open.demonii.com:1337/announce",
+                    "http://tracker.opentrackr.org:1337/announce",
+                ];
+                for tr in DEFAULT_TRACKERS {
+                    if seen.insert((*tr).to_string()) {
+                        url.push_str("&tr=");
+                        url.push_str(&urlencoding::encode(tr));
+                    }
                 }
                 url
             };
@@ -234,6 +253,7 @@ mod inner {
                     AddTorrent::from_url(magnet.clone()),
                     Some(AddTorrentOptions {
                         overwrite: true,
+                        only_files: preferred_file_idx.map(|i| vec![i]),
                         ..Default::default()
                     }),
                 )
@@ -250,7 +270,7 @@ mod inner {
 
             // Bound metadata wait so dead/low-seeder torrents fail clearly instead of hanging silently forever
             match tokio::time::timeout(
-                std::time::Duration::from_secs(35),
+                std::time::Duration::from_secs(28),
                 handle.wait_until_initialized(),
             )
             .await
@@ -265,7 +285,7 @@ mod inner {
                 Err(_) => {
                     let _ = session.delete(torrent_id.into(), false).await;
                     return Err(AppError::External(
-                        "Timed out waiting for peers (35s). This torrent has too few active seeders right now — please pick another stream with more seeders.".into(),
+                        "Timed out waiting for peers (28s). Try a stream with more seeders or use a Direct/Debrid stream.".into(),
                     ));
                 }
             }
@@ -349,6 +369,7 @@ mod inner {
             &self,
             _info_hash_or_magnet: &str,
             _preferred_file_idx: Option<usize>,
+            _extra_sources: Option<Vec<String>>,
         ) -> AppResult<TorrentStreamResponse> {
             Err(AppError::NotConfigured(
                 "Local P2P streaming engine is only supported on Desktop builds right now.".into(),

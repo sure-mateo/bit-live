@@ -195,6 +195,7 @@ export interface StremioStream {
   info_hash: string | null;
   file_idx: number | null;
   external_url: string | null;
+  sources?: string[];
 }
 
 export interface StremioSubtitle {
@@ -319,11 +320,14 @@ export interface PlayerSource {
   backdropUrl?: string | null;
   infoHash?: string;
   fileIdx?: number;
+  sources?: string[];
+  imdbId?: string | null;
   season?: number;
   episode?: number;
   startAtSecs?: number;
   isLive?: boolean;
   subtitles?: { label: string; lang: string; url: string }[];
+  alternateStreams?: StremioStream[];
 }
 
 export type AppTab = "home" | "live" | "movies" | "series" | "library" | "search" | "settings";

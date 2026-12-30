@@ -129,44 +129,32 @@ export function DetailModal({
 
   const playStream = async (stream: StremioStream, ep?: TmdbEpisode) => {
     if (!detail) return;
+    const epKey = ep
+      ? `series:${detail.id}:s${ep.season_number}:e${ep.episode_number}`
+      : `movie:${detail.id}`;
+    const epTitle = ep
+      ? `${detail.title} — S${ep.season_number}E${ep.episode_number}`
+      : detail.title;
+
     if (stream.url) {
-      let subs: { label: string; lang: string; url: string }[] = [];
-      if (detail.imdb_id) {
-        try {
-          const contentType = mediaType === "tv" ? "series" : "movie";
-          const stremioId = ep
-            ? `${detail.imdb_id}:${ep.season_number}:${ep.episode_number}`
-            : detail.imdb_id;
-          const fetched = await api.addonSubtitles(contentType, stremioId);
-          subs = fetched.map((s) => ({ label: s.lang, lang: s.lang, url: s.url }));
-        } catch {
-          // Optional
-        }
-      }
       onPlay({
-        key: ep
-          ? `series:${detail.id}:s${ep.season_number}:e${ep.episode_number}`
-          : `movie:${detail.id}`,
+        key: epKey,
         itemType: mediaType === "tv" ? "series" : "movie",
         externalId: String(detail.id),
-        title: ep ? `${detail.title} — S${ep.season_number}E${ep.episode_number}` : detail.title,
-        subtitle: ep?.name || detail.tagline || undefined,
+        title: epTitle,
+        subtitle: stream.title?.split("\n")[0]?.trim() || ep?.name || detail.tagline || undefined,
         url: stream.url,
         posterUrl: detail.poster_url,
+        backdropUrl: detail.backdrop_url,
+        imdbId: detail.imdb_id,
         season: ep?.season_number,
         episode: ep?.episode_number,
-        subtitles: subs,
+        alternateStreams: streams,
       });
     } else if (stream.external_url) {
       openUrl(stream.external_url).catch(() => {});
     } else if (stream.info_hash) {
       // Open Player IMMEDIATELY with a Stremio-style loading screen while librqbit resolves metadata & buffers
-      const epKey = ep
-        ? `series:${detail.id}:s${ep.season_number}:e${ep.episode_number}`
-        : `movie:${detail.id}`;
-      const epTitle = ep
-        ? `${detail.title} — S${ep.season_number}E${ep.episode_number}`
-        : detail.title;
       onPlay({
         key: epKey,
         itemType: mediaType === "tv" ? "series" : "movie",
@@ -178,8 +166,11 @@ export function DetailModal({
         backdropUrl: detail.backdrop_url,
         infoHash: stream.info_hash,
         fileIdx: stream.file_idx ?? undefined,
+        sources: stream.sources,
+        imdbId: detail.imdb_id,
         season: ep?.season_number,
         episode: ep?.episode_number,
+        alternateStreams: streams,
       });
     }
   };

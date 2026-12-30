@@ -151,6 +151,21 @@ body,
   animation: bitToastIn 150ms ease-out;
 }
 
+/* Customizable WebVTT subtitle styling */
+video::cue {
+  background: rgba(0, 0, 0, 0.72);
+  color: #ffffff;
+  font-family: "IBM Plex Sans Arabic", "Inter", "Segoe UI", system-ui, sans-serif;
+  line-height: 1.4;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  border-radius: 6px;
+}
+
+.bit-sub-sm video::cue { font-size: 0.95rem; }
+.bit-sub-md video::cue { font-size: 1.25rem; }
+.bit-sub-lg video::cue { font-size: 1.6rem; }
+.bit-sub-xl video::cue { font-size: 2rem; }
+
 /* Offscreen image optimization (avoid content-visibility on buttons so hover lifts/rings never clip) */
 main img {
   content-visibility: auto;

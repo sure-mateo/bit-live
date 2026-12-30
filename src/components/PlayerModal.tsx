@@ -68,9 +68,21 @@ export function PlayerModal({
   const [audioTracks, setAudioTracks] = useState<{ index: number; label: string }[]>([]);
   const [activeAudio, setActiveAudio] = useState(0);
   const [activeSub, setActiveSub] = useState<string>("off");
+  const [remoteSubs, setRemoteSubs] = useState<{ label: string; lang: string; url: string; addon_name?: string }[]>(
+    source.subtitles ?? []
+  );
+  const [activeSubVttUrl, setActiveSubVttUrl] = useState<string | null>(null);
+  const [activeSubLang, setActiveSubLang] = useState<string>("en");
+  const [loadingSub, setLoadingSub] = useState(false);
+  const [subSize, setSubSize] = useState<"sm" | "md" | "lg" | "xl">("md");
+  const [subDelay, setSubDelay] = useState<number>(0);
+  const [showTracksPanel, setShowTracksPanel] = useState(false);
+  const [tracksTab, setTracksTab] = useState<"subs" | "audio">("subs");
+  const [activeSubRawText, setActiveSubRawText] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(true);
   const [showInfo, setShowInfo] = useState(false);
   const hideTimer = useRef<number | null>(null);
+  const localSubInputRef = useRef<HTMLInputElement>(null);
 
   // Step 1: If P2P infoHash was provided without a URL, resolve it right inside the player
   useEffect(() => {
@@ -87,7 +99,7 @@ export function PlayerModal({
     setBootingP2p(true);
     setBuffering(true);
     api
-      .torrentPlay(source.infoHash, source.fileIdx)
+      .torrentPlay(source.infoHash, source.fileIdx, source.sources)
       .then((res) => {
         if (!active) return;
         setTorrentId(res.torrent_id);
@@ -105,7 +117,75 @@ export function PlayerModal({
     return () => {
       active = false;
     };
-  }, [source.url, source.infoHash, source.fileIdx, source.subtitle]);
+  }, [source.url, source.infoHash, source.fileIdx, source.subtitle, source.sources]);
+
+  // Step 1b: Fetch subtitles automatically from Stremio addons + OpenSubtitles v3 (works for BOTH Direct & P2P)
+  useEffect(() => {
+    if (!source.imdbId || source.isLive) return;
+    let active = true;
+    const contentType = source.itemType === "series" ? "series" : "movie";
+    const stremioId =
+      source.season && source.episode
+        ? `${source.imdbId}:${source.season}:${source.episode}`
+        : source.imdbId;
+    api
+      .addonSubtitles(contentType, stremioId)
+      .then((list) => {
+        if (!active || list.length === 0) return;
+        const mapped = list.map((s, idx) => ({
+          label: `${s.lang.toUpperCase()} — ${s.addon_name} #${idx + 1}`,
+          lang: s.lang,
+          url: s.url,
+          addon_name: s.addon_name,
+        }));
+        setRemoteSubs(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [source.imdbId, source.itemType, source.season, source.episode, source.isLive]);
+
+  // Helper: shift WebVTT cue timestamps by delaySecs
+  const shiftVtt = (vtt: string, delaySecs: number): string => {
+    if (!delaySecs) return vtt;
+    const toSecs = (h: string, m: string, s: string, ms: string) =>
+      Number(h) * 3600 + Number(m) * 60 + Number(s) + Number(ms) / 1000;
+    const fmt = (val: number) => {
+      const clamped = Math.max(0, val);
+      const hh = Math.floor(clamped / 3600);
+      const mm = Math.floor((clamped % 3600) / 60);
+      const ss = Math.floor(clamped % 60);
+      const ms = Math.round((clamped - Math.floor(clamped)) * 1000);
+      return `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
+    };
+    return vtt.replace(
+      /(\d{2}):(\d{2}):(\d{2})\.(\d{3})\s*-->\s*(\d{2}):(\d{2}):(\d{2})\.(\d{3})/g,
+      (_m, h1, m1, s1, ms1, h2, m2, s2, ms2) =>
+        `${fmt(toSecs(h1, m1, s1, ms1) + delaySecs)} --> ${fmt(toSecs(h2, m2, s2, ms2) + delaySecs)}`
+    );
+  };
+
+  // Rebuild Blob URL whenever raw subtitle text or delay changes
+  useEffect(() => {
+    if (!activeSubRawText) {
+      setActiveSubVttUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      return;
+    }
+    const adjusted = shiftVtt(activeSubRawText, subDelay);
+    const blob = new Blob([adjusted], { type: "text/vtt;charset=utf-8" });
+    const nextUrl = URL.createObjectURL(blob);
+    setActiveSubVttUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return nextUrl;
+    });
+    return () => {
+      URL.revokeObjectURL(nextUrl);
+    };
+  }, [activeSubRawText, subDelay]);
 
   // Step 2: Poll live P2P download speed/progress while buffering or viewing Info
   useEffect(() => {
@@ -320,13 +400,50 @@ export function PlayerModal({
     if (hlsRef.current) hlsRef.current.audioTrack = idx;
   };
 
-  const handleSubChange = (val: string) => {
+  const handleSubChange = async (val: string) => {
     setActiveSub(val);
-    const v = videoRef.current;
-    if (!v) return;
-    for (let i = 0; i < v.textTracks.length; i++) {
-      v.textTracks[i].mode = v.textTracks[i].label === val ? "showing" : "disabled";
+    if (val === "off") {
+      setActiveSubRawText(null);
+      return;
     }
+    const picked = remoteSubs.find((s) => s.url === val);
+    if (!picked) return;
+    setLoadingSub(true);
+    setActiveSubLang(picked.lang);
+    try {
+      const vtt = await api.fetchSubtitleVtt(picked.url);
+      setActiveSubRawText(vtt);
+      setSubDelay(0);
+    } catch {
+      setActiveSubRawText(null);
+    } finally {
+      setLoadingSub(false);
+    }
+  };
+
+  const handleLocalSubFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const raw = await file.text();
+    const cleaned = raw.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const vtt = cleaned.trimStart().startsWith("WEBVTT")
+      ? cleaned
+      : "WEBVTT\n\n" +
+        cleaned
+          .split("\n")
+          .map((l) => (l.includes("-->") ? l.replace(/,/g, ".") : l))
+          .join("\n");
+    setActiveSub(`local:${file.name}`);
+    setActiveSubLang(/ar|عربي/i.test(file.name) ? "ar" : "en");
+    setActiveSubRawText(vtt);
+    setSubDelay(0);
+  };
+
+  const handleOpenExternal = () => {
+    if (!resolvedUrl) return;
+    api.openExternalPlayer(resolvedUrl).catch(() => {
+      openUrl(resolvedUrl).catch(() => {});
+    });
   };
 
   const isLocalStream = resolvedUrl.startsWith("http://127.0.0.1");
@@ -355,7 +472,7 @@ export function PlayerModal({
     <div
       ref={containerRef}
       onMouseMove={bumpControls}
-      className="fixed inset-0 z-50 flex flex-col bg-black"
+      className={`fixed inset-0 z-50 flex flex-col bg-black bit-sub-${subSize}`}
     >
       <video
         ref={videoRef}
@@ -386,16 +503,25 @@ export function PlayerModal({
         }}
         onClick={togglePlay}
       >
-        {(source.subtitles ?? []).map((sub) => (
+        {activeSubVttUrl && (
           <track
-            key={sub.url}
+            key={activeSubVttUrl}
             kind="subtitles"
-            label={sub.label}
-            srcLang={sub.lang}
-            src={sub.url}
+            label={activeSub}
+            srcLang={activeSubLang}
+            src={activeSubVttUrl}
+            default
           />
-        ))}
+        )}
       </video>
+
+      <input
+        ref={localSubInputRef}
+        type="file"
+        accept=".srt,.vtt"
+        className="hidden"
+        onChange={handleLocalSubFile}
+      />
 
       {/* Stremio-style Cinematic Loading Screen (Backdrop + Poster + Stage Stepper + Elapsed Timer + Live P2P Stats + Cancel) */}
       {showLoadingOverlay && (
@@ -447,17 +573,14 @@ export function PlayerModal({
 
             {source.infoHash && bootingP2p && elapsedSecs >= 10 && (
               <p className="max-w-sm rounded-2xl border border-amber-400/25 bg-amber-500/10 px-3.5 py-2 text-xs leading-relaxed text-amber-200">
-                Taking longer than usual — waiting for active seeders. Auto-timeout at 35s, or cancel now to try another stream.
+                Taking longer than usual — waiting for active seeders. Auto-timeout at 28s, or cancel now to try another stream.
               </p>
             )}
 
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               {resolvedUrl && (
-                <Button
-                  size="sm"
-                  onClick={() => openUrl(resolvedUrl).catch(() => {})}
-                >
-                  Open in External Player
+                <Button size="sm" onClick={handleOpenExternal}>
+                  Open in mpv / VLC
                 </Button>
               )}
               <Button size="sm" onClick={onClose}>
@@ -478,11 +601,8 @@ export function PlayerModal({
             )}
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {resolvedUrl && (
-                <Button
-                  variant="primary"
-                  onClick={() => openUrl(resolvedUrl).catch(() => {})}
-                >
-                  Open in External Player (VLC)
+                <Button variant="primary" onClick={handleOpenExternal}>
+                  Open in mpv / VLC
                 </Button>
               )}
               <Button onClick={onClose}>Close</Button>
@@ -503,10 +623,13 @@ export function PlayerModal({
         </div>
         <div className="flex items-center gap-2">
           {resolvedUrl && (
-            <Button size="md" onClick={() => openUrl(resolvedUrl).catch(() => {})}>
-              External Player
+            <Button size="md" onClick={handleOpenExternal}>
+              mpv / VLC
             </Button>
           )}
+          <Button size="md" onClick={() => setShowTracksPanel((v) => !v)}>
+            Audio & Subs
+          </Button>
           <Button size="md" onClick={() => setShowInfo((v) => !v)}>
             Info
           </Button>
@@ -520,6 +643,185 @@ export function PlayerModal({
           </Button>
         </div>
       </div>
+
+      {showTracksPanel && (
+        <div className="absolute end-4 top-20 z-30 flex max-h-[65vh] w-80 max-w-[92vw] flex-col gap-3 overflow-hidden rounded-2xl border border-white/15 bg-[#080d18]/95 p-4 text-xs text-white shadow-2xl">
+          <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/[0.06] p-1">
+            <button
+              type="button"
+              onClick={() => setTracksTab("subs")}
+              className={`cursor-pointer rounded-lg py-1.5 font-semibold transition ${
+                tracksTab === "subs" ? "bg-sky-500 text-white" : "text-white/70 hover:text-white"
+              }`}
+            >
+              Subtitles ({remoteSubs.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTracksTab("audio")}
+              className={`cursor-pointer rounded-lg py-1.5 font-semibold transition ${
+                tracksTab === "audio" ? "bg-sky-500 text-white" : "text-white/70 hover:text-white"
+              }`}
+            >
+              Audio / Dub
+            </button>
+          </div>
+
+          {tracksTab === "subs" ? (
+            <div className="flex flex-col gap-2.5 overflow-y-auto pr-1">
+              <div className="flex items-center justify-between gap-2">
+                <Button size="sm" onClick={() => localSubInputRef.current?.click()}>
+                  + Load .SRT / .VTT
+                </Button>
+                <Button size="sm" onClick={() => handleSubChange("off")}>
+                  Off
+                </Button>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-2.5 py-2">
+                <span className="text-white/70">Size</span>
+                <div className="flex gap-1">
+                  {(["sm", "md", "lg", "xl"] as const).map((sz) => (
+                    <button
+                      key={sz}
+                      type="button"
+                      onClick={() => setSubSize(sz)}
+                      className={`cursor-pointer rounded px-2 py-0.5 uppercase ${
+                        subSize === sz ? "bg-sky-500 text-white" : "bg-white/10 text-white/70"
+                      }`}
+                    >
+                      {sz}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl bg-white/[0.04] px-2.5 py-2">
+                <span className="text-white/70">Sync Delay</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSubDelay((d) => Number((d - 0.5).toFixed(1)))}
+                    className="cursor-pointer rounded bg-white/10 px-2 py-0.5 hover:bg-white/20"
+                  >
+                    -0.5s
+                  </button>
+                  <span className="w-10 text-center tabular-nums text-sky-300">
+                    {subDelay > 0 ? `+${subDelay}` : subDelay}s
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSubDelay((d) => Number((d + 0.5).toFixed(1)))}
+                    className="cursor-pointer rounded bg-white/10 px-2 py-0.5 hover:bg-white/20"
+                  >
+                    +0.5s
+                  </button>
+                </div>
+              </div>
+
+              {loadingSub && <p className="text-sky-300">Loading subtitle…</p>}
+
+              <div className="flex flex-col gap-1">
+                {remoteSubs.length === 0 ? (
+                  <p className="py-2 text-white/50">No online subtitles found yet. You can load a local .srt/.vtt file above.</p>
+                ) : (
+                  remoteSubs.slice(0, 40).map((s) => (
+                    <button
+                      key={s.url}
+                      type="button"
+                      onClick={() => handleSubChange(s.url)}
+                      className={`cursor-pointer truncate rounded-lg px-2.5 py-1.5 text-start transition ${
+                        activeSub === s.url
+                          ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/50"
+                          : "bg-white/[0.04] text-white/80 hover:bg-white/10"
+                      }`}
+                    >
+                      {s.label}
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 overflow-y-auto pr-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-white/45">
+                Embedded Audio Tracks
+              </p>
+              {audioTracks.length > 0 ? (
+                audioTracks.map((a) => (
+                  <button
+                    key={a.index}
+                    type="button"
+                    onClick={() => handleAudio(a.index)}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1.5 text-start ${
+                      activeAudio === a.index
+                        ? "bg-sky-500/25 text-sky-200 ring-1 ring-sky-400/50"
+                        : "bg-white/[0.04] text-white/80 hover:bg-white/10"
+                    }`}
+                  >
+                    {a.label}
+                  </button>
+                ))
+              ) : (
+                <p className="text-white/50">
+                  Single audio track detected in browser player. For multi-audio MKV dubs, click &quot;mpv / VLC&quot;.
+                </p>
+              )}
+
+              {(source.alternateStreams ?? []).length > 1 && (
+                <>
+                  <p className="mt-2 text-[11px] font-semibold uppercase tracking-wide text-white/45">
+                    Alternate Language / Dub Streams
+                  </p>
+                  {(source.alternateStreams ?? [])
+                    .filter((st) => st.url || st.info_hash)
+                    .slice(0, 12)
+                    .map((st, idx) => {
+                      const label = (st.title?.split("\n")[0] || st.name || `Stream ${idx + 1}`).trim();
+                      const dubTags = label.match(/\b(MULTI|DUAL|DUB|AR|ARA|ARABIC|EN|ENG|FR|FRENCH|ES|SPANISH|RU|DE|IT|TR|HI)\b/gi);
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            if (st.url) {
+                              setResolvedUrl(st.url);
+                              setResolvedName(label);
+                              setShowTracksPanel(false);
+                            } else if (st.info_hash) {
+                              setBootingP2p(true);
+                              setShowTracksPanel(false);
+                              api
+                                .torrentPlay(st.info_hash, st.file_idx ?? undefined, st.sources)
+                                .then((res) => {
+                                  setTorrentId(res.torrent_id);
+                                  setResolvedUrl(res.stream_url);
+                                  setResolvedName(res.filename);
+                                  setBootingP2p(false);
+                                })
+                                .catch((err) => {
+                                  setBootingP2p(false);
+                                  setError(String(err));
+                                });
+                            }
+                          }}
+                          className="cursor-pointer rounded-lg bg-white/[0.04] px-2.5 py-2 text-start text-white/80 hover:bg-white/10"
+                        >
+                          <p className="line-clamp-1 font-medium">{label}</p>
+                          {dubTags && (
+                            <p className="mt-0.5 text-[10px] font-semibold text-sky-300">
+                              {Array.from(new Set(dubTags.map((d) => d.toUpperCase()))).join(" • ")}
+                            </p>
+                          )}
+                        </button>
+                      );
+                    })}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {showInfo && (
         <div className="absolute end-4 top-20 z-30 w-80 max-w-[90vw] rounded-2xl border border-white/15 bg-black/90 p-3.5 text-xs text-white/80">
@@ -667,19 +969,10 @@ export function PlayerModal({
               />
             )}
 
-            {(source.subtitles ?? []).length > 0 && (
-              <Select
-                aria-label="Subtitles"
-                value={activeSub}
-                onValueChange={(v) => v && handleSubChange(v)}
-                options={[
-                  { value: "off", label: "Sub: Off" },
-                  ...(source.subtitles ?? []).map((s) => ({
-                    value: s.label,
-                    label: s.label,
-                  })),
-                ]}
-              />
+            {(remoteSubs.length > 0 || activeSub !== "off") && (
+              <Button size="sm" onClick={() => { setTracksTab("subs"); setShowTracksPanel((v) => !v); }}>
+                CC
+              </Button>
             )}
 
             <Button size="md" onClick={togglePip}>

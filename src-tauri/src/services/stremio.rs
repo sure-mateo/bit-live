@@ -14,6 +14,8 @@ pub struct StremioStream {
     pub info_hash: Option<String>,
     pub file_idx: Option<i64>,
     pub external_url: Option<String>,
+    #[serde(default)]
+    pub sources: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -106,6 +108,15 @@ pub async fn fetch_streams(db: &Database, content_type: &str, id: &str) -> AppRe
             if let Ok(val) = resp.json::<Value>().await {
                 if let Some(arr) = val.get("streams").and_then(|x| x.as_array()) {
                     for s in arr {
+                        let sources = s
+                            .get("sources")
+                            .and_then(|x| x.as_array())
+                            .map(|arr| {
+                                arr.iter()
+                                    .filter_map(|v| v.as_str().map(|st| st.to_string()))
+                                    .collect::<Vec<String>>()
+                            })
+                            .unwrap_or_default();
                         results.push(StremioStream {
                             addon_name: addon.name.clone(),
                             name: s.get("name").and_then(|x| x.as_str()).map(|x| x.to_string()),
@@ -114,6 +125,7 @@ pub async fn fetch_streams(db: &Database, content_type: &str, id: &str) -> AppRe
                             info_hash: s.get("infoHash").and_then(|x| x.as_str()).map(|x| x.to_string()),
                             file_idx: s.get("fileIdx").and_then(|x| x.as_i64()),
                             external_url: s.get("externalUrl").and_then(|x| x.as_str()).map(|x| x.to_string()),
+                            sources,
                         });
                     }
                 }
@@ -127,9 +139,14 @@ pub async fn fetch_subtitles(db: &Database, content_type: &str, id: &str) -> App
     let addons = db.list_addons()?;
     let client = build_http_client(db);
     let mut results = Vec::new();
+    let mut seen_urls = std::collections::HashSet::new();
+    let mut had_opensubtitles = false;
 
     for addon in addons.into_iter().filter(|a| a.enabled) {
         let base = base_from_manifest(&addon.transport_url);
+        if base.contains("opensubtitles-v3.strem.io") {
+            had_opensubtitles = true;
+        }
         let url = format!("{}/subtitles/{}/{}.json", base, content_type, urlencoding::encode(id));
         if let Ok(resp) = client.get(&url).send().await {
             if let Ok(val) = resp.json::<Value>().await {
@@ -140,19 +157,96 @@ pub async fn fetch_subtitles(db: &Database, content_type: &str, id: &str) -> App
                             s.get("lang").and_then(|x| x.as_str()),
                             s.get("url").and_then(|x| x.as_str()),
                         ) {
-                            results.push(StremioSubtitle {
-                                id: sid.to_string(),
-                                lang: lang.to_string(),
-                                url: surl.to_string(),
-                                addon_name: addon.name.clone(),
-                            });
+                            if seen_urls.insert(surl.to_string()) {
+                                results.push(StremioSubtitle {
+                                    id: sid.to_string(),
+                                    lang: lang.to_string(),
+                                    url: surl.to_string(),
+                                    addon_name: addon.name.clone(),
+                                });
+                            }
                         }
                     }
                 }
             }
         }
     }
+
+    // Built-in free zero-config OpenSubtitles v3 fallback so every movie/series gets Arabic, English, etc. subtitles automatically
+    if !had_opensubtitles {
+        let fallback_url = format!(
+            "https://opensubtitles-v3.strem.io/subtitles/{}/{}.json",
+            content_type,
+            urlencoding::encode(id)
+        );
+        if let Ok(resp) = client.get(&fallback_url).send().await {
+            if let Ok(val) = resp.json::<Value>().await {
+                if let Some(arr) = val.get("subtitles").and_then(|x| x.as_array()) {
+                    for s in arr {
+                        if let (Some(sid), Some(lang), Some(surl)) = (
+                            s.get("id").and_then(|x| x.as_str()),
+                            s.get("lang").and_then(|x| x.as_str()),
+                            s.get("url").and_then(|x| x.as_str()),
+                        ) {
+                            if seen_urls.insert(surl.to_string()) {
+                                results.push(StremioSubtitle {
+                                    id: sid.to_string(),
+                                    lang: lang.to_string(),
+                                    url: surl.to_string(),
+                                    addon_name: "OpenSubtitles v3".into(),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Pin Arabic and English subtitles to the top
+    results.sort_by_key(|s| {
+        let l = s.lang.to_lowercase();
+        if l.starts_with("ar") || l == "ara" || l == "arb" {
+            0
+        } else if l.starts_with("en") || l == "eng" {
+            1
+        } else {
+            2
+        }
+    });
+
     Ok(results)
+}
+
+pub fn convert_srt_to_vtt(raw: &str) -> String {
+    let cleaned = raw
+        .trim_start_matches('\u{feff}')
+        .replace("\r\n", "\n")
+        .replace('\r', "\n");
+    if cleaned.trim_start().starts_with("WEBVTT") {
+        return cleaned;
+    }
+    let mut out = String::from("WEBVTT\n\n");
+    for line in cleaned.lines() {
+        if line.contains("-->") {
+            out.push_str(&line.replace(',', "."));
+        } else {
+            out.push_str(line);
+        }
+        out.push('\n');
+    }
+    out
+}
+
+pub async fn fetch_subtitle_vtt(db: &Database, url: &str) -> AppResult<String> {
+    if !url.starts_with("http://") && !url.starts_with("https://") {
+        return Err(AppError::InvalidInput("Subtitle URL must be HTTP/HTTPS".into()));
+    }
+    let client = build_http_client(db);
+    let resp = client.get(url).send().await?.error_for_status()?;
+    let bytes = resp.bytes().await?;
+    let text = String::from_utf8_lossy(&bytes).to_string();
+    Ok(convert_srt_to_vtt(&text))
 }
 
 pub async fn search_addons(db: &Database, query: &str) -> AppResult<Vec<StremioCatalogItem>> {
@@ -194,4 +288,18 @@ pub async fn search_addons(db: &Database, query: &str) -> AppResult<Vec<StremioC
         }
     }
     Ok(items)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::convert_srt_to_vtt;
+
+    #[test]
+    fn test_convert_srt_to_vtt() {
+        let srt = "\u{feff}1\r\n00:01:02,345 --> 00:01:05,678\r\nمرحبا بك\r\n";
+        let vtt = convert_srt_to_vtt(srt);
+        assert!(vtt.starts_with("WEBVTT\n\n"));
+        assert!(vtt.contains("00:01:02.345 --> 00:01:05.678"));
+        assert!(vtt.contains("مرحبا بك"));
+    }
 }

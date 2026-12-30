@@ -126,6 +126,10 @@ export const api = {
     invoke<StremioStream[]>("addon_streams", { contentType, id }),
   addonSubtitles: (contentType: string, id: string) =>
     invoke<StremioSubtitle[]>("addon_subtitles", { contentType, id }),
+  fetchSubtitleVtt: (url: string) =>
+    invoke<string>("fetch_subtitle_vtt", { url }),
+  openExternalPlayer: (url: string) =>
+    invoke<string>("open_external_player", { url }),
   addonSearch: (query: string) => invoke<StremioCatalogItem[]>("addon_search", { query }),
 
   // Real-Debrid
@@ -149,8 +153,12 @@ export const api = {
   fetchLiveEvent: (repoSlug?: string) =>
     invoke<LiveEventConfig | null>("fetch_live_event", { repoSlug: repoSlug ?? null }),
   torrentStatus: () => invoke<TorrentEngineStatus>("torrent_status"),
-  torrentPlay: (infoHash: string, fileIdx?: number) =>
-    invoke<TorrentStreamResponse>("torrent_play", { infoHash, fileIdx: fileIdx ?? null }),
+  torrentPlay: (infoHash: string, fileIdx?: number, sources?: string[]) =>
+    invoke<TorrentStreamResponse>("torrent_play", {
+      infoHash,
+      fileIdx: fileIdx ?? null,
+      sources: sources ?? null,
+    }),
   torrentList: () => invoke<TorrentItemInfo[]>("torrent_list"),
   torrentRemove: (id: number, deleteFiles = true) =>
     invoke<void>("torrent_remove", { id, deleteFiles }),

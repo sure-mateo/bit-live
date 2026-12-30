@@ -161,21 +161,40 @@ jobs:
         run: npx tauri android build --apk --target aarch64
 
       - name: Sign and zipalign Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Found APK: $UNSIGNED_APK"
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
-          keytool -genkeypair -v -keystore /tmp/bitlive.keystore -alias bitlive \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass bitlive123 -keypass bitlive123 \
-            -dname "CN=BIT LIVE, OU=App, O=BIT LIVE, L=Global, S=Global, C=US"
+          KS_PATH="/tmp/bitlive-release.jks"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASS" ]; then
+            echo "Using persistent GitHub Secret keystore for seamless Android updates."
+            echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$KS_PATH"
+            KS_ALIAS="${ANDROID_KEY_ALIAS:-bitlive}"
+            KS_STORE_PASS="$ANDROID_KEYSTORE_PASS"
+            KS_KEY_PASS="${ANDROID_KEY_PASS:-$ANDROID_KEYSTORE_PASS}"
+          else
+            echo "WARNING: Persistent keystore secret missing; falling back to temporary keystore."
+            keytool -genkeypair -noprompt -keystore "$KS_PATH" -alias bitlive \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass bitlive123 -keypass bitlive123 \
+              -dname "CN=BIT LIVE, OU=App, O=BIT LIVE, L=Global, S=Global, C=US"
+            KS_ALIAS="bitlive"
+            KS_STORE_PASS="bitlive123"
+            KS_KEY_PASS="bitlive123"
+          fi
           ALIGNED_APK="/tmp/BIT-LIVE-aligned.apk"
           SIGNED_APK="BIT-LIVE-android-signed.apk"
           "$BUILD_TOOLS/zipalign" -v -p 4 "$UNSIGNED_APK" "$ALIGNED_APK"
-          "$BUILD_TOOLS/apksigner" sign --ks /tmp/bitlive.keystore \
-            --ks-key-alias bitlive --ks-pass pass:bitlive123 --key-pass pass:bitlive123 \
+          "$BUILD_TOOLS/apksigner" sign --ks "$KS_PATH" \
+            --ks-key-alias "$KS_ALIAS" --ks-pass "pass:$KS_STORE_PASS" --key-pass "pass:$KS_KEY_PASS" \
             --out "$SIGNED_APK" "$ALIGNED_APK"
           "$BUILD_TOOLS/apksigner" verify "$SIGNED_APK"
+          rm -f "$KS_PATH"
           ls -lh "$SIGNED_APK"
 
       - name: Upload Android APK artifact

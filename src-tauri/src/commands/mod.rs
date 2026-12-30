@@ -353,6 +353,67 @@ pub async fn addon_subtitles(
 }
 
 #[tauri::command]
+pub async fn fetch_subtitle_vtt(
+    state: State<'_, AppState>,
+    url: String,
+) -> AppResult<String> {
+    stremio::fetch_subtitle_vtt(&state.db, &url).await
+}
+
+#[tauri::command]
+pub fn open_external_player(url: String) -> AppResult<String> {
+    #[cfg(target_os = "windows")]
+    {
+        let candidates = [
+            ("mpv", "mpv"),
+            ("mpv", r"C:\Program Files\mpv\mpv.exe"),
+            ("VLC", r"C:\Program Files\VideoLAN\VLC\vlc.exe"),
+            ("VLC", r"C:\Program Files (x86)\VideoLAN\VLC\vlc.exe"),
+        ];
+        for (name, bin) in candidates {
+            let exists = bin == "mpv" || std::path::Path::new(bin).exists();
+            if exists && std::process::Command::new(bin).arg(&url).spawn().is_ok() {
+                return Ok(format!("Opened in {}", name));
+            }
+        }
+        let _ = std::process::Command::new("cmd")
+            .args(["/C", "start", "", &url])
+            .spawn();
+        return Ok("Opened in default system player".into());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        for (name, app) in [("IINA", "IINA"), ("VLC", "VLC"), ("mpv", "mpv")] {
+            if std::process::Command::new("open")
+                .args(["-a", app, &url])
+                .spawn()
+                .is_ok()
+            {
+                return Ok(format!("Opened in {}", name));
+            }
+        }
+        let _ = std::process::Command::new("open").arg(&url).spawn();
+        return Ok("Opened in default player".into());
+    }
+    #[cfg(target_os = "linux")]
+    {
+        for bin in ["mpv", "vlc", "xdg-open"] {
+            if std::process::Command::new(bin).arg(&url).spawn().is_ok() {
+                return Ok(format!("Opened in {}", bin));
+            }
+        }
+        return Ok("No external player found".into());
+    }
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    {
+        let _ = url;
+        Err(crate::error::AppError::NotConfigured(
+            "External desktop player is not available on mobile.".into(),
+        ))
+    }
+}
+
+#[tauri::command]
 pub async fn addon_search(state: State<'_, AppState>, query: String) -> AppResult<Vec<StremioCatalogItem>> {
     stremio::search_addons(&state.db, &query).await
 }
@@ -451,6 +512,7 @@ pub async fn torrent_play(
     state: State<'_, AppState>,
     info_hash: String,
     file_idx: Option<usize>,
+    sources: Option<Vec<String>>,
 ) -> AppResult<TorrentStreamResponse> {
     let enabled = state.db.get_setting("p2p_enabled")?.as_deref() != Some("false");
     if !enabled {
@@ -458,7 +520,7 @@ pub async fn torrent_play(
             "Local P2P streaming engine is disabled. Enable it in Settings → Player.".into(),
         ));
     }
-    state.torrent.play_magnet(&info_hash, file_idx).await
+    state.torrent.play_magnet(&info_hash, file_idx, sources).await
 }
 
 #[tauri::command]

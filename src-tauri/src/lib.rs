@@ -94,6 +94,8 @@ pub fn run() {
             commands::delete_addon,
             commands::addon_streams,
             commands::addon_subtitles,
+            commands::fetch_subtitle_vtt,
+            commands::open_external_player,
             commands::addon_search,
             commands::debrid_user,
             commands::debrid_unrestrict,

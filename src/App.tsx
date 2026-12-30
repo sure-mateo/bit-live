@@ -308,7 +308,7 @@ function BitLiveShell() {
           {/* Left drag spacer on desktop */}
           <div data-tauri-drag-region className="hidden w-24 shrink-0 md:block" />
 
-          {/* Single Centered Search / Paste Link Pill */}
+          {/* Single Centered Search / Paste Link Pill + Open Local File */}
           <form
             onSubmit={handleTopSearchSubmit}
             className="mx-auto flex w-full max-w-md items-center gap-2 rounded-full border border-white/12 bg-black/45 px-4 py-1.5 backdrop-blur-md transition focus-within:border-sky-400/65 focus-within:bg-black/65"
@@ -321,6 +321,31 @@ function BitLiveShell() {
               placeholder="Search or paste stream / magnet link"
               className="w-full bg-transparent text-sm text-white placeholder:text-white/45 outline-none"
             />
+            <label
+              title="Open local video file"
+              className="cursor-pointer rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-0.5 text-[11px] font-semibold text-white/75 transition hover:bg-white/15 hover:text-white"
+            >
+              File
+              <input
+                type="file"
+                accept="video/*,.mkv,.avi,.mov,.webm,.mp4"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const blobUrl = URL.createObjectURL(file);
+                  setPlayerSource({
+                    key: `local:${file.name}:${file.size}`,
+                    itemType: "movie",
+                    externalId: file.name,
+                    title: file.name.replace(/\.[^/.]+$/, ""),
+                    subtitle: file.name,
+                    url: blobUrl,
+                  });
+                  e.target.value = "";
+                }}
+              />
+            </label>
           </form>
 
           {/* Right Controls: Update pill (if available) + Custom Desktop Window Controls */}
