@@ -51,7 +51,7 @@ export const MediaCard = memo(function MediaCard({
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15 opacity-65 transition-opacity duration-200 group-hover:opacity-100" />
 
         {typeof rating === "number" && rating > 0 && (
-          <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-lg border border-amber-400/25 bg-black/75 px-1.5 py-0.5 text-[11px] font-bold text-amber-300">
+          <span className="pointer-events-none absolute start-2 top-2 inline-flex items-center gap-1 rounded-lg border border-amber-400/25 bg-black/80 px-1.5 py-0.5 text-[11px] font-bold text-amber-300 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
             <HugeiconsIcon icon={StarIcon} size={10} />
             {rating.toFixed(1)}
           </span>

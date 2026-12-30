@@ -32,16 +32,9 @@ body,
 /* Deep cinematic obsidian backdrop — crisp, zero blur cost, 60-120 FPS */
 .bit-canvas {
   background:
-    radial-gradient(60% 42% at 15% 0%, rgba(56, 189, 248, 0.14) 0%, transparent 60%),
-    radial-gradient(46% 36% at 88% 4%, rgba(99, 102, 241, 0.11) 0%, transparent 60%),
+    radial-gradient(60% 42% at 15% 0%, rgba(56, 189, 248, 0.12) 0%, transparent 60%),
+    radial-gradient(46% 36% at 88% 4%, rgba(99, 102, 241, 0.10) 0%, transparent 60%),
     linear-gradient(180deg, #070c18 0%, #04060b 55%, #030408 100%);
-}
-
-.bit-canvas[data-event="christmas"] {
-  background:
-    radial-gradient(58% 40% at 16% 0%, rgba(16, 185, 129, 0.16) 0%, transparent 60%),
-    radial-gradient(42% 34% at 88% 4%, rgba(245, 158, 11, 0.10) 0%, transparent 60%),
-    linear-gradient(180deg, #061816 0%, #050e0e 55%, #030808 100%);
 }
 
 .bit-panel {
@@ -50,9 +43,25 @@ body,
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Safe area handling for Android / notched phones (prevents header overlapping status bar) */
+/* Giant outlined rank number for Top 10 row */
+.bit-top10-num {
+  font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  font-size: clamp(5.8rem, 9vw, 8.2rem);
+  font-weight: 900;
+  line-height: 0.82;
+  color: #050810;
+  -webkit-text-stroke: 2.5px rgba(226, 232, 240, 0.55);
+  user-select: none;
+  letter-spacing: -0.06em;
+}
+
+.group:hover .bit-top10-num {
+  -webkit-text-stroke-color: rgba(56, 189, 248, 0.85);
+}
+
+/* Safe area handling for Android / notched phones */
 .bit-safe-top {
-  padding-top: max(env(safe-area-inset-top, 0px), 10px);
+  padding-top: max(env(safe-area-inset-top, 0px), 8px);
 }
 
 .bit-safe-bottom {
@@ -132,25 +141,6 @@ body,
 
 .bit-toast {
   animation: bitToastIn 150ms ease-out;
-}
-
-/* Lightweight seasonal falling particles (transform only) */
-@keyframes bitParticleFall {
-  0% {
-    transform: translate3d(0, -10vh, 0);
-  }
-  100% {
-    transform: translate3d(16px, 110vh, 0);
-  }
-}
-
-.bit-particle {
-  position: absolute;
-  top: -16px;
-  animation-name: bitParticleFall;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
-  will-change: transform;
 }
 
 /* Offscreen card optimization */

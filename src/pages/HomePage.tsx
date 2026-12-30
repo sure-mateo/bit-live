@@ -41,7 +41,7 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
       ]);
       setTrendingMovies(m.results.slice(0, 14));
       setTrendingSeries(s.results.slice(0, 14));
-      setTopRated(tr.results.slice(0, 14));
+      setTopRated(tr.results.slice(0, 10));
     } catch (e) {
       setTmdbError(String(e));
     } finally {
@@ -56,196 +56,217 @@ export function HomePage({ onNavigate, onSelectMedia, onPlay }: HomePageProps) {
   const hero = trendingMovies[0] ?? trendingSeries[0] ?? null;
 
   return (
-    <div className="flex flex-col gap-7 pb-8">
-      {/* Sleek Cinematic Hero Banner */}
+    <div className="flex flex-col gap-9 pb-12">
+      {/* Full-Bleed Edge-to-Edge Cinematic Hero (melts seamlessly into the window background) */}
       {hero ? (
-        <section className="relative overflow-hidden rounded-3xl border border-white/[0.09] bg-[#0a101d] shadow-[0_18px_48px_rgba(0,0,0,0.48)]">
-          {hero.backdrop_url && (
-            <img
-              src={hero.backdrop_url}
-              alt={hero.title}
-              className="absolute inset-0 h-full w-full object-cover opacity-55"
-            />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#04060b] via-[#04060b]/55 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#04060b]/85 via-transparent to-transparent" />
-          <div className="relative z-10 flex min-h-[220px] flex-col justify-end gap-3 p-5 sm:min-h-[280px] sm:p-8">
-            <div className="flex items-center gap-2.5">
-              <Badge>Featured</Badge>
-              {hero.release_date && (
-                <span className="text-xs font-semibold text-white/75">
-                  {hero.release_date.slice(0, 4)}
-                </span>
-              )}
-              {hero.rating > 0 && (
-                <span className="rounded-md bg-amber-500/15 px-1.5 py-0.5 text-xs font-bold text-amber-300 ring-1 ring-amber-400/25">
-                  ★ {hero.rating.toFixed(1)}
-                </span>
-              )}
-            </div>
-            <h1 className="max-w-2xl text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-              {hero.title}
-            </h1>
-            <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-white/75 sm:text-sm">
-              {hero.overview}
-            </p>
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              <Button
-                variant="primary"
-                icon={<HugeiconsIcon icon={PlayIcon} size={16} />}
-                onClick={() => onSelectMedia(hero.media_type, hero.id)}
-              >
-                {t("play")}
-              </Button>
-              <Button
-                icon={<HugeiconsIcon icon={InformationCircleIcon} size={16} />}
-                onClick={() => onSelectMedia(hero.media_type, hero.id)}
-              >
-                {t("details")}
-              </Button>
+        <section className="relative w-full overflow-hidden">
+          <div className="relative h-[360px] w-full sm:h-[440px] lg:h-[500px]">
+            {hero.backdrop_url && (
+              <img
+                src={hero.backdrop_url}
+                alt={hero.title}
+                className="h-full w-full object-cover object-top"
+              />
+            )}
+            {/* Smooth multi-stop dissolve into #04060b */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#04060b] via-[#04060b]/35 to-[#04060b]/35" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#04060b]/85 via-[#04060b]/30 to-transparent" />
+
+            <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-[1440px] flex-col gap-3 px-4 pb-8 sm:px-6 lg:px-10">
+              <div className="flex items-center gap-2.5">
+                <Badge>Featured</Badge>
+                {hero.release_date && (
+                  <span className="text-xs font-semibold text-white/80">
+                    {hero.release_date.slice(0, 4)}
+                  </span>
+                )}
+                {hero.rating > 0 && (
+                  <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 text-xs font-bold text-amber-300 ring-1 ring-amber-400/30">
+                    ★ {hero.rating.toFixed(1)}
+                  </span>
+                )}
+              </div>
+              <h1 className="max-w-2xl text-3xl font-extrabold tracking-tight text-white drop-shadow sm:text-5xl">
+                {hero.title}
+              </h1>
+              <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-white/80 sm:text-sm">
+                {hero.overview}
+              </p>
+              <div className="flex flex-wrap gap-2.5 pt-1.5">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon={<HugeiconsIcon icon={PlayIcon} size={17} />}
+                  onClick={() => onSelectMedia(hero.media_type, hero.id)}
+                >
+                  {t("play")}
+                </Button>
+                <Button
+                  size="lg"
+                  icon={<HugeiconsIcon icon={InformationCircleIcon} size={17} />}
+                  onClick={() => onSelectMedia(hero.media_type, hero.id)}
+                >
+                  {t("details")}
+                </Button>
+              </div>
             </div>
           </div>
         </section>
       ) : (
-        <section className="bit-panel flex flex-col gap-3 rounded-2xl p-6">
-          <div className="flex items-center gap-2.5">
-            <img src="/logo.png" alt="BIT LIVE" className="h-9 w-9 object-contain" />
-            <h1 className="text-2xl font-extrabold text-white">BIT LIVE</h1>
-          </div>
-          <p className="max-w-xl text-sm text-white/70">
-            {tmdbError ? t("tmdbMissing") : loading ? t("loading") : t("noData")}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => onNavigate("settings")}>
-              {t("openSettings")}
-            </Button>
-            <Button icon={<HugeiconsIcon icon={RefreshIcon} size={16} />} onClick={load}>
-              {t("refresh")}
-            </Button>
+        <section className="mx-4 mt-16 sm:mx-6 lg:mx-10">
+          <div className="bit-panel flex flex-col gap-3 rounded-2xl p-6">
+            <div className="flex items-center gap-2.5">
+              <img src="/logo.png" alt="BIT LIVE" className="h-9 w-9 object-contain" />
+              <h1 className="text-2xl font-extrabold text-white">BIT LIVE</h1>
+            </div>
+            <p className="max-w-xl text-sm text-white/70">
+              {tmdbError ? t("tmdbMissing") : loading ? t("loading") : t("noData")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => onNavigate("settings")}>
+                {t("openSettings")}
+              </Button>
+              <Button icon={<HugeiconsIcon icon={RefreshIcon} size={16} />} onClick={load}>
+                {t("refresh")}
+              </Button>
+            </div>
           </div>
         </section>
       )}
 
-      {/* Continue Watching (Stremio-style horizontal carousel) */}
-      {progress.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <RowHeader title={t("continueWatching")} onSeeAll={() => onNavigate("library")} />
-          <div className="bit-row flex gap-4 overflow-x-auto py-2">
-            {progress.slice(0, 10).map((p) => {
-              const pct = p.duration_secs > 0 ? (p.position_secs / p.duration_secs) * 100 : 0;
-              return (
-                <div key={p.key} className="w-[150px] shrink-0 sm:w-[175px]">
+      {/* Padded Row Container */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-9 px-4 sm:px-6 lg:px-10">
+        {/* Continue Watching — Wide Landscape Cards (16:9) */}
+        {progress.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <RowHeader title={t("continueWatching")} onSeeAll={() => onNavigate("library")} />
+            <div className="bit-row flex gap-4 overflow-x-auto py-2">
+              {progress.slice(0, 10).map((p) => {
+                const pct = p.duration_secs > 0 ? (p.position_secs / p.duration_secs) * 100 : 0;
+                return (
+                  <div key={p.key} className="w-[245px] shrink-0 sm:w-[290px]">
+                    <MediaCard
+                      aspect="landscape"
+                      title={p.title}
+                      subtitle={p.season && p.episode ? `S${p.season}E${p.episode}` : p.item_type}
+                      imageUrl={p.poster_url}
+                      progressPercent={pct}
+                      onClick={() => {
+                        if (p.item_type === "movie" || p.item_type === "series") {
+                          onSelectMedia(p.item_type === "series" ? "tv" : "movie", Number(p.external_id));
+                        }
+                      }}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Top 10 Today — Giant Outlined Numbers + Portrait Posters */}
+        {topRated.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <RowHeader title="Top 10" onSeeAll={() => onNavigate("movies")} />
+            <div className="bit-row flex gap-5 overflow-x-auto py-2">
+              {topRated.slice(0, 10).map((m, idx) => (
+                <div
+                  key={m.id}
+                  onClick={() => onSelectMedia("movie", m.id)}
+                  className="group relative flex shrink-0 cursor-pointer items-end"
+                >
+                  <span className="bit-top10-num -me-5 z-0 transition-all duration-200">
+                    {idx + 1}
+                  </span>
+                  <div className="relative z-10 w-[135px] sm:w-[155px]">
+                    <MediaCard
+                      title={m.title}
+                      imageUrl={m.poster_url}
+                      rating={m.rating}
+                      year={m.release_date?.slice(0, 4)}
+                      onClick={() => onSelectMedia("movie", m.id)}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Trending Movies — Portrait Posters */}
+        {trendingMovies.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <RowHeader title={t("trendingMovies")} onSeeAll={() => onNavigate("movies")} />
+            <div className="bit-row flex gap-4 overflow-x-auto py-2">
+              {trendingMovies.slice(1).map((m) => (
+                <div key={m.id} className="w-[148px] shrink-0 sm:w-[172px]">
                   <MediaCard
-                    title={p.title}
-                    subtitle={p.season && p.episode ? `S${p.season}E${p.episode}` : p.item_type}
-                    imageUrl={p.poster_url}
-                    progressPercent={pct}
-                    onClick={() => {
-                      if (p.item_type === "movie" || p.item_type === "series") {
-                        onSelectMedia(p.item_type === "series" ? "tv" : "movie", Number(p.external_id));
-                      }
-                    }}
+                    title={m.title}
+                    imageUrl={m.poster_url}
+                    rating={m.rating}
+                    year={m.release_date?.slice(0, 4)}
+                    onClick={() => onSelectMedia("movie", m.id)}
                   />
                 </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Popular Movies Carousel */}
-      {trendingMovies.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <RowHeader title={t("trendingMovies")} onSeeAll={() => onNavigate("movies")} />
-          <div className="bit-row flex gap-4 overflow-x-auto py-2">
-            {trendingMovies.map((m) => (
-              <div key={m.id} className="w-[150px] shrink-0 sm:w-[175px]">
-                <MediaCard
-                  title={m.title}
-                  imageUrl={m.poster_url}
-                  rating={m.rating}
-                  year={m.release_date?.slice(0, 4)}
-                  onClick={() => onSelectMedia("movie", m.id)}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Popular Series Carousel */}
-      {trendingSeries.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <RowHeader title={t("trendingSeries")} onSeeAll={() => onNavigate("series")} />
-          <div className="bit-row flex gap-4 overflow-x-auto py-2">
-            {trendingSeries.map((s) => (
-              <div key={s.id} className="w-[150px] shrink-0 sm:w-[175px]">
-                <MediaCard
-                  title={s.title}
-                  imageUrl={s.poster_url}
-                  rating={s.rating}
-                  year={s.release_date?.slice(0, 4)}
-                  onClick={() => onSelectMedia("tv", s.id)}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Top Rated Carousel */}
-      {topRated.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <RowHeader title={t("topRated")} onSeeAll={() => onNavigate("movies")} />
-          <div className="bit-row flex gap-4 overflow-x-auto py-2">
-            {topRated.map((m) => (
-              <div key={m.id} className="w-[150px] shrink-0 sm:w-[175px]">
-                <MediaCard
-                  title={m.title}
-                  imageUrl={m.poster_url}
-                  rating={m.rating}
-                  year={m.release_date?.slice(0, 4)}
-                  onClick={() => onSelectMedia("movie", m.id)}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Suggested Live Channels */}
-      <section className="flex flex-col gap-3">
-        <RowHeader title={t("suggestedChannels")} onSeeAll={() => onNavigate("live")} />
-        {channels.length > 0 ? (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {channels.map((ch) => (
-              <MediaCard
-                key={ch.id}
-                aspect="landscape"
-                title={ch.name}
-                subtitle={ch.group_name}
-                imageUrl={ch.logo_url}
-                onClick={() =>
-                  onPlay({
-                    key: `channel:${ch.id}`,
-                    itemType: "channel",
-                    externalId: ch.id,
-                    title: ch.name,
-                    subtitle: ch.group_name,
-                    url: ch.stream_url,
-                    posterUrl: ch.logo_url,
-                    isLive: true,
-                  })
-                }
-              />
-            ))}
-          </div>
-        ) : (
-          <div className="bit-panel rounded-2xl p-5 text-sm text-white/65">
-            No live channels loaded yet. Open <strong className="text-white">{t("live")}</strong> to refresh or import an M3U playlist.
-          </div>
+              ))}
+            </div>
+          </section>
         )}
-      </section>
+
+        {/* Trending Series — Portrait Posters */}
+        {trendingSeries.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <RowHeader title={t("trendingSeries")} onSeeAll={() => onNavigate("series")} />
+            <div className="bit-row flex gap-4 overflow-x-auto py-2">
+              {trendingSeries.map((s) => (
+                <div key={s.id} className="w-[148px] shrink-0 sm:w-[172px]">
+                  <MediaCard
+                    title={s.title}
+                    imageUrl={s.poster_url}
+                    rating={s.rating}
+                    year={s.release_date?.slice(0, 4)}
+                    onClick={() => onSelectMedia("tv", s.id)}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Suggested Live Channels — Landscape Grid */}
+        <section className="flex flex-col gap-3">
+          <RowHeader title={t("suggestedChannels")} onSeeAll={() => onNavigate("live")} />
+          {channels.length > 0 ? (
+            <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+              {channels.map((ch) => (
+                <MediaCard
+                  key={ch.id}
+                  aspect="landscape"
+                  title={ch.name}
+                  subtitle={ch.group_name}
+                  imageUrl={ch.logo_url}
+                  onClick={() =>
+                    onPlay({
+                      key: `channel:${ch.id}`,
+                      itemType: "channel",
+                      externalId: ch.id,
+                      title: ch.name,
+                      subtitle: ch.group_name,
+                      url: ch.stream_url,
+                      posterUrl: ch.logo_url,
+                      isLive: true,
+                    })
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="bit-panel rounded-2xl p-5 text-sm text-white/65">
+              No live channels loaded yet. Open <strong className="text-white">{t("live")}</strong> to refresh or import an M3U playlist.
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
