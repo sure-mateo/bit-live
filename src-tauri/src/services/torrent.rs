@@ -81,6 +81,14 @@ mod inner {
                 .map_err(|e| AppError::External(format!("Failed to bind local stream server: {}", e)))?;
             let port = listener.bind_addr().port();
 
+            // Allow Windows/macOS/Linux Tauri WebView origins inside librqbit's built-in HTTP API CORS layer
+            if std::env::var_os("CORS_ALLOW_REGEXP").is_none() {
+                std::env::set_var(
+                    "CORS_ALLOW_REGEXP",
+                    r"^(https?://tauri\.localhost|tauri://localhost|http://localhost:\d+|http://127\.0\.0\.1:\d+)$",
+                );
+            }
+
             let api = Api::new(Arc::clone(&session), None, None);
             let http_api = HttpApi::new(
                 api,
@@ -315,9 +323,14 @@ mod inner {
                 .unwrap_or((preferred_file_idx.unwrap_or(0), "video.mp4".to_string()));
 
             let info_hash = handle.info_hash().as_string();
+            let base_name = std::path::Path::new(&filename)
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or("video.mp4");
+            let encoded_name = urlencoding::encode(base_name);
             let stream_url = format!(
-                "http://127.0.0.1:{}/torrents/{}/stream/{}",
-                port, torrent_id, file_idx
+                "http://127.0.0.1:{}/torrents/{}/stream/{}/{}",
+                port, torrent_id, file_idx, encoded_name
             );
 
             Ok(TorrentStreamResponse {

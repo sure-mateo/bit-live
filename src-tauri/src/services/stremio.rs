@@ -104,7 +104,12 @@ pub async fn fetch_streams(db: &Database, content_type: &str, id: &str) -> AppRe
     for addon in addons.into_iter().filter(|a| a.enabled) {
         let base = base_from_manifest(&addon.transport_url);
         let url = format!("{}/stream/{}/{}.json", base, content_type, urlencoding::encode(id));
-        if let Ok(resp) = client.get(&url).send().await {
+        if let Ok(Ok(resp)) = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            client.get(&url).send(),
+        )
+        .await
+        {
             if let Ok(val) = resp.json::<Value>().await {
                 if let Some(arr) = val.get("streams").and_then(|x| x.as_array()) {
                     for s in arr {
